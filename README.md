@@ -15,7 +15,7 @@ ingen installation, ingen build. Åbn filen i en browser, så er spillet klar.
 ## Funktioner
 
 - Dansk oplæsning (talesyntese) og bogstavlyde
-- Adaptiv ordvalg: ord med fejl kommer oftere igen
+- Adaptivt ordvalg: ord med fejl kommer oftere igen
 - Fejlstatistik for voksne ("Til voksne 👀")
 - Skovverden med kapitler, milepæle og medaljer
 - Fremskridt gemmes lokalt i browseren (localStorage)

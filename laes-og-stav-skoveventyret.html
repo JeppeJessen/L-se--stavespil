@@ -1164,3 +1164,376 @@
         }
         return { bonus: bonus, milestone: milestone };
       }
+      function resetLearningStats() {
+        if (!window.confirm("Vil du nulstille fejlstatistikken? Point, medaljer og skovstien bliver bevaret.")) return;
+        stats = { words: {}, letters: {}, read: {}, listen: {} };
+        save();
+        refreshMenu();
+        window.alert("Fejlstatistikken er nulstillet. Point og skovsti er bevaret.");
+      }
+      function resetProgress() {
+        if (!window.confirm("Vil du nulstille point, medaljer, opgaver og skovsti? Fejlstatistikken bliver bevaret.")) return;
+        score = 0;
+        stars = 0;
+        animals = 0;
+        journeySteps = 0;
+        combo = 0;
+        save();
+        refreshMenu();
+        window.alert("Point, medaljer og skovsti er nulstillet. Fejlstatistikken er bevaret.");
+      }
+      function refreshMenu() {
+        $("scoreM").textContent = score; $("starsM").textContent = stars;
+        $("animalsM").textContent = animals;
+        renderJourney();
+        refreshMuteButtons();
+        $("caseBtn").textContent = "Bogstaver: " + (useLower ? "små abc" : "STORE ABC");
+        var d = $("diffs"); d.innerHTML = "";
+        Object.keys(DIFFS).forEach(function (k) {
+          var info = DIFFS[k];
+          var b = document.createElement("button");
+          b.className = "diff " + (difficulty === k ? k : "off");
+          b.innerHTML = info.label + "<small>" + info.desc + "</small>";
+          b.onclick = function () { difficulty = k; save(); refreshMenu(); };
+          d.appendChild(b);
+        });
+        var ap = $("adultPanel");
+        var wTop = topEntries(stats.words, 5), lTop = topEntries(stats.letters, 5), aTop = topEntries(stats.listen, 5);
+        var html = "<h2>Til voksne – statistik 👀</h2><p>Opgaver løst: <b>" + animals + "</b> · Point: <b>" + score + "</b> · Skovsti: <b>" + journeySteps + "</b></p>";
+        if (wTop.length) {
+          html += "<p><b>Ord med flest registrerede fejl (læsning og stavning):</b></p><ul>";
+          wTop.forEach(function (w) { html += "<li>" + w + " – " + stats.words[w] + " fejl</li>"; });
+          html += "</ul>";
+        }
+        if (lTop.length) {
+          html += "<p><b>Bogstaver, der blandes mest sammen:</b></p><ul>";
+          lTop.forEach(function (l) { html += "<li>Bogstavet " + l + " – fejlet " + stats.letters[l] + " gange</li>"; });
+          html += "</ul>";
+        }
+        if (aTop.length) {
+          html += "<p><b>Bogstavlyde, der skal øves:</b></p><ul>";
+          aTop.forEach(function (l) { html += "<li>" + l + " – " + stats.listen[l] + " fejl</li>"; });
+          html += "</ul>";
+        }
+        if (!wTop.length && !lTop.length && !aTop.length) html += "<p>Ingen fejl endnu – flot!</p>";
+        html += '<button class="btn" style="background:#fca5a5" onclick="resetLearningStats()">Nulstil fejlstatistik</button>';
+        ap.innerHTML = html;
+      }
+      function awardPendingStars() {
+        // Uddel medaljer for gennemførte sessioner, uanset hvordan man forlader skærmen
+        if (solvedS >= total) { stars++; solvedS = -999; }
+        if (solvedR >= total) { stars++; solvedR = -999; }
+        if (solvedL >= total) { stars++; solvedL = -999; }
+      }
+      function goMenu(m) {
+        awardPendingStars();
+        save(); refreshMenu(); openWorld();
+      }
+      function leaveWorld() {
+        awardPendingStars();
+        save(); refreshMenu(); show("menu");
+      }
+      function startSpell() {
+        activeWords = wordsFor(difficulty);
+        solvedS = 0;
+        $("scoreS").textContent = score;
+        show("spell");
+        speak("Din opgave: Byg ordet med bogstaverne. Lyt til ordet først.");
+        nextWord(true); // ordet læses op, når instruksen er færdig
+      }
+      function nextWord(skipSpeak) {
+        if (!activeWords.length) activeWords = wordsFor(difficulty).slice();
+        var chosenIndex = pickWeighted(activeWords, function (x) { return wordErrorWeight(x, ["words"]); });
+        item = activeWords.splice(chosenIndex, 1)[0];
+        built = []; done = false; wrongSame = 0;
+        tiles = shuffle(item.w.split(""));
+        $("emojiS").textContent = item.e;
+        $("wordFlash").innerHTML = "";
+        $("hintBox").textContent = "";
+        $("spellMsg").textContent = "";
+        renderSpell();
+        updateQuest("spell", cs(item.w));
+        if (skipSpeak) setTimeout(function () { speak(item.w.toLowerCase()); }, 2100);
+        else speak(item.w.toLowerCase()); // auto-oplæs ordet ved runde-start
+      }
+      function renderSpell() {
+        var slots = $("slots"); slots.innerHTML = "";
+        item.w.split("").forEach(function (_, i) {
+          var s = document.createElement("div");
+          s.className = "slot" + (built[i] ? " filled" : "");
+          s.textContent = built[i] ? cs(built[i]) : "•";
+          slots.appendChild(s);
+        });
+        var t = $("tiles"); t.innerHTML = "";
+        if (!done) {
+          tiles.forEach(function (ch, i) {
+            var b = document.createElement("button");
+            b.className = "tile"; b.textContent = cs(ch);
+            b.onclick = function () { pick(ch, i, b); };
+            t.appendChild(b);
+          });
+        }
+        $("progressS").style.width = (solvedS / total * 100) + "%";
+      }
+      function pick(ch, i, btn) {
+        if (done) return;
+        var expected = item.w[built.length];
+        if (ch === expected) {
+          built.push(ch);
+          tiles.splice(i, 1);
+          wrongSame = 0;
+          ping();
+          playLetterSound(ch);
+          renderSpell();
+          if (built.length === item.w.length) {
+            done = true;
+            solvedS++;
+            var reward = registerCorrect();
+            completeQuest("spell");
+            $("scoreS").textContent = score;
+            $("spellMsg").className = "msg ok";
+            $("spellMsg").textContent = "🎉 Flot! Ordet var " + cs(item.w) + "! Skovvennen jubler! " + item.e + (reward.bonus ? " + 5 bonuspoint for 3 rigtige i træk!" : "") + (reward.milestone ? " 🏆 Du fandt en ny skovven!" : "");
+            cheer();
+            setTimeout(function () { speak("Flot! Ordet er " + item.w.toLowerCase()); }, 900);
+            renderSpell();
+          }
+        } else {
+          combo = 0;
+          buzz();
+          stats.words[item.w] = (stats.words[item.w] || 0) + 1;
+          stats.letters[expected] = (stats.letters[expected] || 0) + 1;
+          wrongSame++;
+          save();
+          if (wrongSame >= 2) {
+            var tw = $("tiles").children;
+            for (var k = 0; k < tw.length; k++) {
+              if (tw[k].textContent === cs(expected)) tw[k].classList.add("blink");
+            }
+            $("hintBox").textContent = "Lyt efter det første bogstav. Jeg hjælper dig!";
+            speak("Lyt efter lyden. Det rigtige bogstav blinker.");
+            setTimeout(function () { playLetterSound(expected); }, 1700);
+          } else {
+            setTimeout(function () { speak("Prøv et andet bogstav."); }, 350);
+          }
+          $("spellMsg").className = "msg wrong";
+          $("spellMsg").textContent = "Ups! Prøv et andet bogstav 😊";
+          setTimeout(function () { if (!done) { $("spellMsg").textContent = ""; $("spellMsg").className = "msg"; } }, 1200);
+        }
+      }
+      function undo() {
+        if (done || !built.length) return;
+        tiles.push(built.pop());
+        renderSpell();
+      }
+      function resetRound() {
+        if (done) return;
+        tiles = shuffle(item.w.split(""));
+        built = [];
+        renderSpell();
+      }
+      function showHint() { $("hintBox").textContent = item.h; speak(item.h); }
+      function hearWord() {
+        playNotes([{ f: 523, t: 0, d: 0.12 }, { f: 784, t: 0.12, d: 0.18 }]);
+        speak(item.w.toLowerCase());
+        var wf = $("wordFlash");
+        wf.innerHTML = '<p class="flash">' + item.w.split("").map(function (c, i) {
+          return '<span style="animation-delay:' + i * 0.1 + 's">' + cs(c) + "</span>";
+        }).join("") + '</p><p class="hint">Læs ordet højt sammen! 📢</p>';
+      }
+      function startRead() {
+        activeWords = wordsFor(difficulty);
+        solvedR = 0;
+        $("scoreR").textContent = score;
+        show("read");
+        speak("Din opgave: Find det ord, der passer til billedet.");
+        newReadRound();
+      }
+      function newReadRound() {
+        if (!activeWords.length) activeWords = wordsFor(difficulty).slice();
+        var chosenIndex = pickWeighted(activeWords, function (x) { return wordErrorWeight(x, ["read", "words"]); });
+        readCorrect = activeWords.splice(chosenIndex, 1)[0];
+        var opts = shuffle([readCorrect].concat(similarDistractors(readCorrect, activeWords)));
+        $("emojiR").textContent = readCorrect.e;
+        updateQuest("read", readCorrect.w);
+        $("readMsg").textContent = ""; $("readMsg").className = "msg";
+        var o = $("opts"); o.innerHTML = "";
+        opts.forEach(function (opt) {
+          var b = document.createElement("button");
+          b.className = "optbtn"; b.textContent = cs(opt.w);
+          b.onclick = function () { chooseRead(opt.w, b); };
+          o.appendChild(b);
+        });
+        $("progressR").style.width = (solvedR / total * 100) + "%";
+      }
+      function chooseRead(w, btn) {
+        if (w === readCorrect.w) {
+          solvedR++; var reward = registerCorrect();
+          completeQuest("read");
+          $("scoreR").textContent = score;
+          btn.style.background = "#34d399"; btn.style.color = "#fff";
+          $("readMsg").className = "msg ok";
+          $("readMsg").textContent = "🎉 Ja! Det var rigtigt! Skovvennen jubler! " + readCorrect.e + (reward.bonus ? " + 5 bonuspoint for 3 rigtige i træk!" : "") + (reward.milestone ? " 🏆 Du fandt en ny skovven!" : "");
+          save();
+          cheer();
+          setTimeout(function () { speak("Ja! Ordet er " + readCorrect.w.toLowerCase()); }, 900);
+          var o = $("opts");
+          Array.prototype.forEach.call(o.children, function (c) { c.disabled = true; });
+          var next = document.createElement("button");
+          next.className = "btn green";
+          next.style.cssText = "background:#10b981;color:#fff;font-size:18px;padding:14px";
+          next.textContent = solvedR >= total ? "Se dit resultat 🏆" : "Næste →";
+          next.onclick = function () {
+            if (solvedR >= total) { stars++; save(); refreshMenu(); openWorld(); }
+            else newReadRound();
+          };
+          o.appendChild(next);
+          $("progressR").style.width = (solvedR / total * 100) + "%";
+        } else {
+          combo = 0;
+          buzz();
+          stats.read[readCorrect.w] = (stats.read[readCorrect.w] || 0) + 1;
+          // læg også ind under ord-fejl, så voksne kan se det samlet
+          stats.words[readCorrect.w] = (stats.words[readCorrect.w] || 0) + 1;
+          save();
+          btn.style.background = "#fca5a5";
+          $("readMsg").className = "msg wrong";
+          $("readMsg").textContent = "Hmm, prøv igen 😊";
+          setTimeout(function () { speak("Du valgte " + w.toLowerCase() + ". Prøv igen."); }, 400);
+          setTimeout(function () { btn.style.background = "#fff"; }, 900);
+        }
+      }
+      // Næste-ord-knap for stave-spillet tilføjes dynamisk
+      var origPick = pick;
+      pick = function (ch, i, btn) {
+        origPick(ch, i, btn);
+        if (done) {
+          var tools = document.querySelector("#spell .smalltools");
+          if (!document.getElementById("nextWordBtn")) {
+            var nb = document.createElement("button");
+            nb.id = "nextWordBtn";
+            nb.className = "btn";
+            nb.style.cssText = "background:#10b981;color:#fff;font-size:18px;padding:14px";
+            nb.textContent = "Næste ord →";
+            nb.onclick = function () {
+              nb.remove();
+              if (solvedS >= total) { stars++; save(); refreshMenu(); openWorld(); }
+              else nextWord();
+            };
+            tools.appendChild(nb);
+          }
+        }
+      };
+
+      // Lyt og find: træner forbindelsen mellem en bogstavlyd og bogstavets form.
+      // Opgaverne bruger bogstaver, som indgår i ordmaterialet på det valgte niveau.
+      function startListen() {
+        var pool = wordsFor(difficulty).map(function (x) { return x.w; }).join(" ").split("");
+        var available = [];
+        pool.forEach(function (ch) {
+          ch = ch.toUpperCase();
+          // C, Q, W, X, Z udelades: C har to lyde (s/k), resten findes ikke i materialet
+          if (/[A-ZÆØÅ]/.test(ch) && "CQWXZ".indexOf(ch) === -1 && available.indexOf(ch) === -1) available.push(ch);
+        });
+        listenPool = shuffle(available);
+        solvedL = 0;
+        $("scoreL").textContent = score;
+        show("listen");
+        speak("Din opgave: Lyt efter lyden, og find det rigtige bogstav.");
+        listenFirstRound = true;
+        newListenRound();
+      }
+      var listenFirstRound = false;
+      var listenPool = [];
+      function newListenRound() {
+        if (!listenPool.length) {
+          listenPool = shuffle(wordsFor(difficulty).map(function (x) { return x.w; }).join("").split("").filter(function (ch, i, arr) {
+            return /[A-ZÆØÅ]/.test(ch) && "CQWXZ".indexOf(ch) === -1 && arr.indexOf(ch) === i;
+          }));
+        }
+        if (!listenPool.length) listenPool = shuffle("M S L K A O R T N".split(""));
+        listenCorrect = listenPool.pop();
+        listenWrong = 0;
+        var distractors = shuffle(listenPool.filter(function (x) { return x !== listenCorrect; })).slice(0, 2);
+        // Add other common Danish letters if the selected word pool is small.
+        var fallback = shuffle("M S L K A O R T N".split("")).filter(function (x) {
+          return x !== listenCorrect && distractors.indexOf(x) === -1;
+        });
+        while (distractors.length < 2 && fallback.length) distractors.push(fallback.shift());
+        listenOptions = shuffle([listenCorrect].concat(distractors));
+        $("soundLetter").textContent = "♪";
+        updateQuest("listen", listenCorrect);
+        $("listenMsg").textContent = "";
+        $("listenMsg").className = "msg";
+        $("listenSupport").textContent = "";
+        $("listenChoices").innerHTML = "";
+        listenOptions.forEach(function (letter) {
+          var b = document.createElement("button");
+          b.className = "tile";
+          b.textContent = cs(letter);
+          b.setAttribute("aria-label", "Bogstav " + letter);
+          b.onclick = function () { chooseListen(letter, b); };
+          $("listenChoices").appendChild(b);
+        });
+        $("progressL").style.width = (solvedL / total * 100) + "%";
+        setTimeout(hearLetterSound, listenFirstRound ? 2300 : 600);
+        listenFirstRound = false;
+      }
+      function hearLetterSound() {
+        if (listenCorrect) playLetterSound(listenCorrect);
+      }
+      function chooseListen(letter, btn) {
+        if (letter === listenCorrect) {
+          solvedL++;
+          var reward = registerCorrect();
+          completeQuest("listen");
+          $("scoreL").textContent = score;
+          $("listenMsg").className = "msg ok";
+          $("listenMsg").textContent = "🎉 Ja! Det var " + cs(listenCorrect) + "! Skovvennen jubler!" + (reward.bonus ? " + 5 bonuspoint for 3 rigtige i træk!" : "") + (reward.milestone ? " 🏆 Du fandt en ny skovven!" : "");
+          $("listenSupport").textContent = "Flot lyttet! Hør lyden én gang til.";
+          btn.style.background = "#34d399";
+          btn.style.color = "#fff";
+          Array.prototype.forEach.call($("listenChoices").children, function (c) { c.disabled = true; });
+          save();
+          cheer();
+          setTimeout(function () {
+            speak("Ja! Det var rigtigt.");
+            setTimeout(function () { playLetterSound(listenCorrect); }, 1100);
+          }, 600);
+          $("progressL").style.width = (solvedL / total * 100) + "%";
+          var next = document.createElement("button");
+          next.className = "btn green";
+          next.style.cssText = "grid-column:1/-1;background:#10b981;color:#fff;font-size:18px;padding:14px";
+          next.textContent = solvedL >= total ? "Se dit resultat 🏆" : "Næste →";
+          next.onclick = function () {
+            if (solvedL >= total) {
+              stars++; solvedL = -999; save(); refreshMenu(); openWorld();
+            } else newListenRound();
+          };
+          $("listenChoices").appendChild(next);
+        } else {
+          combo = 0;
+          listenWrong++;
+          stats.listen[listenCorrect] = (stats.listen[listenCorrect] || 0) + 1;
+          save();
+          btn.style.background = "#fca5a5";
+          $("listenMsg").className = "msg wrong";
+          $("listenMsg").textContent = "Prøv igen – lyt til lyden én gang til.";
+          setTimeout(function () { speak("Prøv igen. Lyt til lyden."); }, 400);
+          if (listenWrong >= 2) {
+            $("listenSupport").textContent = "Lyt igen. Du leder efter lyden i starten af ordet.";
+            setTimeout(hearLetterSound, 2000);
+          }
+          setTimeout(function () {
+            if (btn && btn.parentNode && btn.style.background === "rgb(252, 165, 165)") btn.style.background = "#fff";
+          }, 850);
+        }
+      }
+
+      document.addEventListener("click", function unlockAudio() {
+        getCtx();
+        document.removeEventListener("click", unlockAudio);
+      });
+      refreshMenu();
+    </script>
+  </body>
+</html>
