@@ -642,18 +642,28 @@
         });
       }
       function ping() { playNotes([{ f: 660, t: 0, d: 0.15 }]); }
-      // Bogstavlyde som enstavelses-lydord, som den danske talesyntese udtaler
-      // forudsigeligt (konsonant + kort a). Pseudo-ord som "guh"/"duh" blev
-      // læst forkert (fx som "q"), så de er udskiftet med sikre stavelser.
-      var LETTER_SOUNDS = {
-        A: "a", B: "ba", C: "sa", D: "da", E: "e", F: "fa", G: "ga",
-        H: "ha", I: "i", J: "ja", K: "ka", L: "la", M: "ma",
-        N: "na", O: "o", P: "pa", R: "ra", S: "sa", T: "ta",
-        U: "u", V: "va", Y: "y", Æ: "æ", Ø: "ø", Å: "å"
+      // Bogstavlyde efter lydmetoden: ren lyd, hvor talesyntesen kan udtale den
+      // isoleret (vokaler), og ellers bogstavets lyd båret af et nøgleord, hvor
+      // lyden står allerførst ("b – som i bold"). Rene klusiler (b, d, g, p, t, k)
+      // kan talesyntesen ikke udtale alene uden en vokal – tidligere stavelser
+      // som "ba"/"ga" var misvisende, fordi barnet hørte en hel stavelse.
+      var SOUND_INFO = {
+        A: { s: "a", w: "kat" },   B: { s: "b", w: "bold" },   D: { s: "d", w: "dreng" },
+        E: { s: "e", w: "seng" },  F: { s: "f", w: "fisk" },   G: { s: "g", w: "gave" },
+        H: { s: "h", w: "hus" },   I: { s: "i", w: "fisk" },   J: { s: "j", w: "jordbær" },
+        K: { s: "k", w: "kat" },   L: { s: "l", w: "løve" },   M: { s: "m", w: "måne" },
+        N: { s: "n", w: "nøgle" }, O: { s: "o", w: "tog" },    P: { s: "p", w: "pingvin" },
+        R: { s: "r", w: "regn" },  S: { s: "s", w: "sol" },    T: { s: "t", w: "tog" },
+        U: { s: "u", w: "hund" },  V: { s: "v", w: "vand" },   Y: { s: "y", w: "cykel" },
+        Æ: { s: "æ", w: "æg" },    Ø: { s: "ø", w: "øre" },    Å: { s: "å", w: "båd" }
       };
-      function playLetterSound(letter) {
-        var sound = LETTER_SOUNDS[String(letter || "").toUpperCase()] || String(letter || "").toLowerCase();
-        speak(sound);
+      function playLetterSound(letter, withWord) {
+        var L = String(letter || "").toUpperCase();
+        var info = SOUND_INFO[L];
+        if (!info) { speak(String(letter || "").toLowerCase()); return; }
+        // withWord=false giver kort feedback (fx ved hver korrekt brik);
+        // ellers følger nøgleordet med, så lyden bæres af et rigtigt ord.
+        speak(withWord === false ? info.s : info.s + ". Som i " + info.w + ".");
       }
       function buzz() { playNotes([{ f: 330, t: 0, d: 0.15 }, { f: 262, t: 0.15, d: 0.2 }]); }
       function cheer() {
@@ -1283,7 +1293,7 @@
           tiles.splice(i, 1);
           wrongSame = 0;
           ping();
-          playLetterSound(ch);
+          playLetterSound(ch, false); // kort lydfedback – nøgleordet ville forstyrre flowet
           renderSpell();
           if (built.length === item.w.length) {
             done = true;
@@ -1489,7 +1499,7 @@
           $("scoreL").textContent = score;
           $("listenMsg").className = "msg ok";
           $("listenMsg").textContent = "🎉 Ja! Det var " + cs(listenCorrect) + "! Skovvennen jubler!" + (reward.bonus ? " + 5 bonuspoint for 3 rigtige i træk!" : "") + (reward.milestone ? " 🏆 Du fandt en ny skovven!" : "");
-          $("listenSupport").textContent = "Flot lyttet! Hør lyden én gang til.";
+          $("listenSupport").textContent = "Flot! " + cs(listenCorrect) + " som i " + (SOUND_INFO[listenCorrect] ? SOUND_INFO[listenCorrect].w.toUpperCase() : "?") + ". Hør lyden én gang til.";
           btn.style.background = "#34d399";
           btn.style.color = "#fff";
           Array.prototype.forEach.call($("listenChoices").children, function (c) { c.disabled = true; });
