@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#f59e0b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Læs &amp; Stav – Skoveventyret</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      :root { font-family: system-ui, -apple-system, sans-serif; }
+      body { min-height: 100vh; }
+      .screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; padding: 18px; max-width: 480px; margin: 0 auto; }
+      .menu { background: linear-gradient(#fed7aa, #ffedd5, #bae6fd); justify-content: center; }
+      .spell { background: linear-gradient(#bae6fd, #e0f2fe, #ffedd5); }
+      .read { background: linear-gradient(#ddd6fe, #ede9fe, #ffedd5); }
+      .listen { background: linear-gradient(#bbf7d0, #ecfccb, #ffedd5); }
+      .soundletter { font-size: 76px; font-weight: 900; color: #166534; text-align: center; }
+      .listenchoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+      .listenchoices .tile { width: 100%; height: 82px; font-size: 38px; }
+      .support { min-height: 28px; padding: 4px 8px; color: #365314; font-size: 15px; font-weight: 700; text-align: center; }
+      .btn:focus-visible, .tile:focus-visible, .optbtn:focus-visible { outline: 4px solid #f59e0b; outline-offset: 3px; }
+      button:disabled { opacity: .65; cursor: default; }
+      h1 { font-size: 34px; color: #c2410c; text-align: center; }
+      .sub { font-size: 17px; font-weight: 600; color: #9a3412; text-align: center; margin-top: 6px; }
+      .row { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+      .score { font-size: 15px; font-weight: 800; }
+      .btn { border: none; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 700; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.15); cursor: pointer; }
+      .btn:active { transform: scale(.94); }
+      .btn.big { width: 100%; height: 96px; border-radius: 24px; color: #fff; font-size: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+      .btn.big small { font-size: 13px; font-weight: 600; opacity: .9; }
+      .btn.sky { background: #38bdf8; } .btn.violet { background: #a78bfa; } .btn.green { background: #10b981; }
+      .progress { width: 100%; height: 12px; background: rgba(255,255,255,.7); border-radius: 999px; overflow: hidden; }
+      .progress > div { height: 100%; width: 0%; background: #10b981; border-radius: 999px; transition: width .4s; }
+      .emoji { font-size: 84px; text-align: center; }
+      .hear { background: rgba(255,255,255,.8); color: #075985; }
+      .hint { font-size: 14px; font-weight: 600; color: rgba(12,74,110,.7); text-align: center; }
+      .slotrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; border: 4px dashed #38bdf8; border-radius: 24px; padding: 10px; background: rgba(255,255,255,.6); min-height: 74px; }
+      .slot { width: 46px; height: 58px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; border-radius: 14px; background: #fff; color: transparent; box-shadow: 0 2px 5px rgba(0,0,0,.15); }
+      .slot.filled { background: #34d399; color: #fff; }
+      .letters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; min-height: 60px; }
+      .tile { width: 54px; height: 54px; border-radius: 14px; background: #fff; color: #0c4a6e; font-size: 30px; font-weight: 900; box-shadow: 0 3px 8px rgba(0,0,0,.2); border: none; cursor: pointer; }
+      .tile:active { transform: scale(.88); }
+      .msg { font-size: 18px; font-weight: 900; text-align: center; }
+      .msg.ok { color: #059669; animation: bounce .5s infinite alternate; }
+      .msg.wrong { color: #ef4444; }
+      @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+      .flash { font-size: 40px; font-weight: 900; letter-spacing: 8px; color: #0c4a6e; }
+      .flash span { display: inline-block; animation: bounce .5s infinite alternate; }
+      .diffs { display: flex; gap: 8px; width: 100%; }
+      .diff { flex: 1; border: none; border-radius: 16px; padding: 10px 4px; font-weight: 800; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); cursor: pointer; }
+      .diff small { display: block; font-size: 11px; }
+      .diff.off { background: rgba(253,186,116,.8); color: #7c2d12; }
+      .diff.let { background: #34d399; } .diff.mellem { background: #38bdf8; } .diff.svaer { background: #a78bfa; }
+      .badges { display: flex; gap: 16px; background: rgba(255,255,255,.75); border-radius: 999px; padding: 10px 20px; font-size: 20px; font-weight: 900; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+      .badges .s1 { color: #c2410c; } .badges .s2 { color: #d97706; }
+      .optbtn { width: 100%; height: 62px; border-radius: 16px; background: #fff; border: none; font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #4c1d95; box-shadow: 0 3px 8px rgba(0,0,0,.18); cursor: pointer; }
+      .optbtn:active { transform: scale(.95); }
+      .opts { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+      .hidden { display: none !important; }
+      .smalltools { display: flex; gap: 10px; }
+      .tile.blink { animation: blinkbg .5s infinite alternate; }
+      @keyframes blinkbg { from { background: #fff; } to { background: #fde047; } }
+      .adult { background: rgba(255,255,255,.92); border-radius: 16px; padding: 12px 14px; width: 100%; font-size: 14px; color: #7c2d12; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+      .adult h2 { font-size: 16px; color: #7c2d12; margin-bottom: 6px; }
+      .adult ul { margin: 4px 0 8px 18px; }
+      .adult li { margin: 2px 0; }
+
+      /* Version 3 – visual polish: a calmer, more coherent "Bogstavskoven" feel */
+      :root {
+        color-scheme: light;
+        font-family: "Trebuchet MS", system-ui, -apple-system, sans-serif;
+        color: #203b35;
+        background: #e8f4e8;
+      }
+      body {
+        background:
+          radial-gradient(ellipse at 12% 8%, rgba(255,255,255,.9), transparent 34%),
+          linear-gradient(145deg, #dcefe1 0%, #f8f2d9 55%, #e0eff8 100%);
+      }
+      .screen {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        width: min(100%, 560px);
+        min-height: 100svh;
+        padding: clamp(16px, 4vw, 26px);
+        gap: 16px;
+      }
+      .screen::before, .screen::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: 50%;
+        opacity: .48;
+      }
+      .screen::before {
+        width: 230px; height: 230px;
+        top: -105px; right: -85px;
+        background: rgba(255,255,255,.72);
+      }
+      .screen::after {
+        width: 180px; height: 180px;
+        bottom: -95px; left: -75px;
+        background: rgba(255,255,255,.55);
+      }
+      .menu { background: linear-gradient(160deg, #d9f1dc 0%, #fff4d8 56%, #dceefa 100%); }
+      .spell { background: linear-gradient(160deg, #dff2fb 0%, #f3f8e9 58%, #fff0dc 100%); }
+      .read { background: linear-gradient(160deg, #eee6ff 0%, #f9f1ff 55%, #fff0dc 100%); }
+      .listen { background: linear-gradient(160deg, #dcf5df 0%, #f2f8d9 55%, #fff0dc 100%); }
+      h1 {
+        color: #245c49;
+        font-size: clamp(30px, 8vw, 42px);
+        line-height: 1.08;
+        letter-spacing: -.8px;
+        text-shadow: 0 2px 0 rgba(255,255,255,.8);
+      }
+      .sub { color: #49675c; line-height: 1.35; }
+      .menu > .sub:first-of-type {
+        max-width: 340px;
+        font-size: 17px;
+      }
+      .diffs { gap: 9px; }
+      .diff {
+        min-height: 58px;
+        border-radius: 18px;
+        border: 2px solid rgba(255,255,255,.75);
+        box-shadow: 0 4px 0 rgba(35,75,60,.12), 0 7px 16px rgba(35,75,60,.08);
+        transition: transform .15s, box-shadow .15s;
+      }
+      .diff:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(35,75,60,.12); }
+      .diff.let { background: #45b982; }
+      .diff.mellem { background: #42a8d5; }
+      .diff.svaer { background: #9474d4; }
+      .diff.off { background: rgba(255,255,255,.78); color: #557064; }
+      .btn {
+        border: 2px solid rgba(255,255,255,.85);
+        color: #315449;
+        background: rgba(255,255,255,.92);
+        box-shadow: 0 4px 0 rgba(35,75,60,.11), 0 7px 16px rgba(35,75,60,.08);
+        transition: transform .14s, box-shadow .14s, filter .14s;
+      }
+      .btn:active { transform: translateY(2px) scale(.99); box-shadow: 0 1px 0 rgba(35,75,60,.12); }
+      .btn.big {
+        min-height: 100px;
+        height: auto;
+        padding: 17px 14px;
+        border-radius: 25px;
+        border: 3px solid rgba(255,255,255,.78);
+        box-shadow: 0 5px 0 rgba(28,66,54,.16), 0 10px 20px rgba(28,66,54,.10);
+        font-size: clamp(22px, 6vw, 27px);
+        line-height: 1.15;
+        gap: 6px;
+      }
+      .btn.big small { font-size: 13px; letter-spacing: .1px; }
+      .btn.sky { background: linear-gradient(145deg, #45b8e7, #2798c9); }
+      .btn.violet { background: linear-gradient(145deg, #aa8be8, #8968ca); }
+      .btn.green { background: linear-gradient(145deg, #45c58b, #20a66d); }
+      .btn.big:hover { filter: brightness(1.035); }
+      .badges {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        border: 2px solid rgba(255,255,255,.8);
+        background: rgba(255,255,255,.72);
+        border-radius: 22px;
+        padding: 12px 14px;
+        font-size: clamp(15px, 4vw, 18px);
+        color: #426457;
+        box-shadow: 0 5px 16px rgba(35,75,60,.07);
+      }
+      .badges .s1 { color: #a45b19; }
+      .badges .s2 { color: #986d18; }
+      .emoji {
+        display: grid;
+        place-items: center;
+        width: 132px;
+        height: 132px;
+        border-radius: 34px;
+        border: 4px solid rgba(255,255,255,.92);
+        background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(255,255,255,.56));
+        box-shadow: 0 8px 20px rgba(40,70,60,.11), inset 0 -5px 0 rgba(50,90,70,.04);
+        font-size: 78px;
+      }
+      .hear {
+        border-color: rgba(255,255,255,.9);
+        background: rgba(255,255,255,.88);
+        color: #27617b;
+        padding: 12px 20px;
+      }
+      .hint { color: #58766b; line-height: 1.4; }
+      .progress {
+        height: 14px;
+        padding: 2px;
+        background: rgba(255,255,255,.72);
+        border: 1px solid rgba(255,255,255,.9);
+        box-shadow: inset 0 1px 3px rgba(30,60,45,.08);
+      }
+      .progress > div {
+        background: linear-gradient(90deg, #5bc68c, #2ba875);
+        box-shadow: 0 0 8px rgba(43,168,117,.25);
+      }
+      .slotrow {
+        border: 3px dashed #75b9d1;
+        border-radius: 22px;
+        background: rgba(255,255,255,.66);
+        box-shadow: inset 0 2px 8px rgba(35,75,60,.04);
+      }
+      .slot {
+        border: 2px solid #e3eee9;
+        color: #315c4d;
+        background: #fff;
+        box-shadow: 0 3px 0 rgba(35,75,60,.09);
+      }
+      .slot.filled {
+        background: linear-gradient(145deg, #56c994, #2eae7a);
+        border-color: #b7ead1;
+      }
+      .tile {
+        border: 2px solid #fff;
+        border-radius: 17px;
+        color: #315a70;
+        background: linear-gradient(150deg, #fff, #f1f8fb);
+        box-shadow: 0 4px 0 rgba(36,80,100,.12), 0 7px 12px rgba(36,80,100,.07);
+        transition: transform .12s, box-shadow .12s;
+      }
+      .tile:active { transform: translateY(2px) scale(.97); box-shadow: 0 1px 0 rgba(36,80,100,.12); }
+      .listenchoices .tile { height: 88px; font-size: 42px; }
+      .optbtn {
+        min-height: 68px;
+        border: 2px solid rgba(255,255,255,.95);
+        border-radius: 19px;
+        color: #5b4788;
+        background: linear-gradient(145deg, #fff, #f7f3ff);
+        box-shadow: 0 4px 0 rgba(79,57,120,.12), 0 7px 14px rgba(79,57,120,.07);
+      }
+      .msg { min-height: 26px; line-height: 1.35; }
+      .msg.ok { color: #16835d; }
+      .msg.wrong { color: #c34f50; }
+      .badges, .adult, .slotrow, .emoji { backdrop-filter: blur(5px); }
+      .adult {
+        border: 1px solid rgba(255,255,255,.95);
+        border-radius: 20px;
+        color: #49675c;
+        box-shadow: 0 6px 18px rgba(35,75,60,.08);
+      }
+      .adult h2 { color: #245c49; }
+      .smalltools { flex-wrap: wrap; justify-content: center; }
+      .smalltools .btn { min-height: 44px; }
+      .soundletter {
+        display: grid;
+        place-items: center;
+        width: 126px; height: 126px;
+        border-radius: 34px;
+        border: 4px solid rgba(255,255,255,.9);
+        background: rgba(255,255,255,.78);
+        box-shadow: 0 8px 20px rgba(40,70,60,.10);
+        color: #27754e;
+        font-size: 72px;
+      }
+      button { touch-action: manipulation; }
+
+      .journey {
+        width: 100%;
+        padding: 13px 15px;
+        border: 2px solid rgba(255,255,255,.9);
+        border-radius: 22px;
+        background: rgba(255,255,255,.78);
+        box-shadow: 0 6px 16px rgba(35,75,60,.08);
+        color: #426457;
+      }
+      .journey-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:900; }
+      .journey-track { display:flex; align-items:center; gap:4px; margin:10px 0 6px; }
+      .journey-dot { flex:1; height:12px; border-radius:99px; background:#d9e8dd; border:1px solid #c9ddd0; }
+      .journey-dot.done { background:linear-gradient(90deg,#f7ca55,#f0a92c); border-color:#efbd4c; }
+      .journey-foot { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; color:#648075; }
+      .milestone-pop { animation: milestonePop .65s ease-out; }
+      @keyframes milestonePop { 0% { transform:scale(.92); } 55% { transform:scale(1.035); } 100% { transform:scale(1); } }
+      .celebrate { position:relative; }
+      .celebrate::after { content:"✨ ⭐ ✨"; display:block; font-size:24px; letter-spacing:8px; margin-top:5px; animation: sparkle .7s ease-out; }
+      @keyframes sparkle { from { opacity:0; transform:translateY(8px) scale(.7); } to { opacity:1; transform:translateY(0) scale(1); } }
+
+
+      .quest {
+        width: 100%;
+        min-height: 82px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 14px;
+        border: 2px solid rgba(255,255,255,.92);
+        border-radius: 21px;
+        background: linear-gradient(135deg, rgba(255,255,255,.92), rgba(255,255,255,.68));
+        box-shadow: 0 5px 15px rgba(35,75,60,.08);
+        color: #355d4d;
+      }
+      .quest-face {
+        flex: 0 0 54px;
+        width: 54px; height: 54px;
+        display: grid; place-items: center;
+        border-radius: 17px;
+        background: linear-gradient(145deg,#fff,#eaf5e9);
+        font-size: 34px;
+        box-shadow: inset 0 -3px 0 rgba(50,90,70,.06);
+      }
+      .quest-copy { min-width: 0; flex: 1; text-align: left; }
+      .quest-title { font-size: 12px; font-weight: 900; letter-spacing: .5px; text-transform: uppercase; color: #779181; }
+      .quest-line { margin-top: 2px; font-size: 14px; line-height: 1.3; font-weight: 800; }
+      .quest-tag { display: inline-block; margin-top: 5px; padding: 3px 8px; border-radius: 99px; background: #e8f4e8; color: #39734f; font-size: 11px; font-weight: 900; }
+      .quest.complete { animation: questWin .55s ease-out; border-color: #b6e8c8; background: linear-gradient(135deg,#f3fff5,#dff6e7); }
+      .quest.complete .quest-face { animation: friendHop .55s ease-out; background: #fff; }
+      @keyframes questWin { 0% { transform:scale(.97); } 55% { transform:scale(1.025); } 100% { transform:scale(1); } }
+      @keyframes friendHop { 0% { transform:translateY(0) rotate(0); } 35% { transform:translateY(-9px) rotate(-8deg); } 70% { transform:translateY(0) rotate(8deg); } 100% { transform:translateY(0) rotate(0); } }
+      .forest-reward {
+        display: inline-block;
+        margin-left: 4px;
+        animation: rewardPop .55s ease-out;
+      }
+      @keyframes rewardPop { from { opacity:0; transform:scale(.4) translateY(8px); } to { opacity:1; transform:scale(1) translateY(0); } }
+
+      /* Version 6 – en oplevet skovverden med en sti og venner at hjælpe */
+      .world { background: linear-gradient(165deg, #cfeef7 0%, #e7f5d8 52%, #f7f0d8 100%); }
+      /* Version 6b – spilbart 2D-kort set ovenfra */
+      .world.playable { padding: 0 !important; gap: 0; }
+      #forestCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+      .world .hud { position: absolute; top: 10px; left: 12px; right: 12px; z-index: 5; }
+      .mapbubble { position: absolute; left: 12px; right: 12px; bottom: 150px; z-index: 6; }
+      .mapbubble .smalltools .btn { min-height: 40px; font-size: 13px; }
+      .dpad {
+        position: absolute; left: 12px; bottom: 14px; z-index: 5;
+        display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); gap: 4px;
+      }
+      .dpad button {
+        font-size: 22px; border: none; border-radius: 14px; padding: 0;
+        background: rgba(255,255,255,.85); box-shadow: 0 3px 8px rgba(35,75,60,.22);
+      }
+      .dpad button:active { background: #fde68a; }
+      .dpad .empty { visibility: hidden; }
+      .stations { width: 100%; display: flex; flex-direction: column; }
+      .station {
+        display: flex; align-items: center; gap: 12px;
+        width: 100%; text-align: left; border: none; background: transparent;
+        padding: 5px 2px; cursor: pointer; font: inherit;
+      }
+      .station .st-emoji {
+        width: 56px; height: 56px; flex: 0 0 56px;
+        display: grid; place-items: center; font-size: 34px;
+        border-radius: 50%; background: rgba(255,255,255,.94);
+        border: 3px solid #fff; box-shadow: 0 4px 10px rgba(35,75,60,.16);
+        position: relative; z-index: 1;
+      }
+      .station.done .st-emoji { background: #d9f6e3; border-color: #8fdcb4; }
+      .station.active .st-emoji {
+        border-color: #f0a92c;
+        box-shadow: 0 0 0 6px rgba(247,202,85,.35), 0 4px 10px rgba(35,75,60,.16);
+        animation: pulse2 1.6s infinite alternate;
+      }
+      @keyframes pulse2 { from { transform: scale(1); } to { transform: scale(1.08); } }
+      .station.locked .st-emoji { filter: grayscale(1); opacity: .5; }
+      .station .st-copy { min-width: 0; }
+      .station .st-name { font-weight: 900; color: #355d4d; font-size: 14px; display: block; }
+      .station .st-sub { font-size: 12px; font-weight: 700; color: #648075; display: block; }
+      .station.locked .st-name { color: #9ab0a5; }
+      .st-connector { width: 4px; height: 20px; margin-left: 27px; background: #c9ddd0; border-radius: 2px; }
+      .st-connector.done { background: linear-gradient(#f0a92c, #f7ca55); }
+
+      @media (max-width: 380px) {
+        .screen { padding: 13px; gap: 12px; }
+        .btn.big { min-height: 88px; }
+        .emoji { width: 112px; height: 112px; font-size: 68px; }
+        .tile { width: 48px; height: 50px; }
+        .listenchoices .tile { width: 100%; height: 78px; }
+        .badges { gap: 6px 12px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="menu" class="screen menu">
+      <h1>📖 Læs &amp; Stav 🐱</h1>
+      <p class="sub">Hjælp skovens venner med at løse små læsemissioner!</p>
+      <p class="sub" style="font-size:14px">Vælg sværhedsgrad:</p>
+      <div class="diffs" id="diffs"></div>
+      <div style="display:flex;flex-direction:column;gap:14px;width:100%">
+        <button class="btn big green" onclick="speak('Vi skal til skoven! Hjælp skovens venner.');openWorld()">🌳 Til skoven<small>Mød skovens venner og hjælp dem</small></button>
+        <button class="btn big sky" onclick="startSpell()">🔤 Stav ordet<small>Byg ordet med bogstaverne</small></button>
+        <button class="btn big violet" onclick="startRead()">👀 Find ordet<small>Hvilket ord passer til billedet?</small></button>
+        <button class="btn big green" onclick="startListen()">👂 Lyt og find<small>Hvilket bogstav har denne lyd?</small></button>
+      </div>
+      <div class="journey" id="journeyBox" aria-live="polite"></div>
+      <div class="badges"><span class="s1">⭐ <span id="scoreM">0</span> point</span><span class="s2">🏆 <span id="starsM">0</span> guldmedaljer</span><span class="s3" style="color:#15803d">📚 <span id="animalsM">0</span> opgaver</span></div>
+      <div class="smalltools" style="justify-content:center">
+        <button class="btn" id="caseBtn" onclick="toggleCase()">Bogstaver: STORE</button>
+        <button class="btn" id="muteBtnMenu" onclick="toggleMute()">🔊 Lyd til</button>
+        <button class="btn" onclick="toggleAdult()">Til voksne 👀</button>
+      </div>
+      <div class="adult hidden" id="adultPanel"></div>
+      <button class="btn" onclick="resetProgress()">Nulstil point og medaljer</button>
+    </div>
+
+    <div id="spell" class="screen spell hidden">
+      <div class="row">
+        <button class="btn" onclick="goMenu('spell')">← Tilbage</button>
+        <span class="score" style="color:#075985">⭐ <span id="scoreS">0</span> point</span>
+      </div>
+      <div class="progress"><div id="progressS"></div></div>
+      <div class="quest" id="questS" aria-live="polite"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+        <div class="emoji" id="emojiS"></div>
+        <button class="btn hear" onclick="hearWord()">🔊 Hør ordet</button>
+        <button class="btn hear" onclick="playLetterSound(item.w[built.length] || item.w[item.w.length-1])">🔤 Hør næste bogstavlyd</button>
+        <div id="wordFlash"></div>
+        <div id="hintBox" class="hint">Tryk på bogstaverne i den rigtige rækkefølge.</div>
+      </div>
+      <div class="slotrow" id="slots"></div>
+      <div id="spellMsg" class="msg"></div>
+      <div class="letters" id="tiles"></div>
+      <div class="smalltools">
+        <button class="btn" onclick="undo()">↩️ Fortryd</button>
+        <button class="btn" onclick="resetRound()">🔄 Bland igen</button>
+        <button class="btn" onclick="showHint()">💡 Hint</button>
+      </div>
+    </div>
+
+    <div id="read" class="screen read hidden">
+      <div class="row">
+        <button class="btn" onclick="goMenu('read')">← Tilbage</button>
+        <span class="score" style="color:#5b21b6">⭐ <span id="scoreR">0</span> point</span>
+      </div>
+      <div class="progress"><div id="progressR"></div></div>
+      <div class="quest" id="questR" aria-live="polite"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+        <p class="sub" style="color:#4c1d95">Hvilket ord passer til billedet?</p>
+        <div class="emoji" id="emojiR"></div>
+      </div>
+      <div id="readMsg" class="msg"></div>
+      <div class="opts" id="opts"></div>
+    </div>
+
+    <div id="listen" class="screen listen hidden">
+      <div class="row">
+        <button class="btn" onclick="goMenu('listen')">← Tilbage</button>
+        <span class="score" style="color:#166534">⭐ <span id="scoreL">0</span> point</span>
+      </div>
+      <div class="progress"><div id="progressL"></div></div>
+      <div class="quest" id="questL" aria-live="polite"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%">
+        <p class="sub" style="color:#166534">Hvilket bogstav siger denne lyd?</p>
+        <div class="soundletter" id="soundLetter">M</div>
+        <button class="btn hear" onclick="hearLetterSound()">🔊 Hør lyden igen</button>
+        <div class="hint">Lyt godt efter, og vælg det bogstav, der passer.</div>
+      </div>
+      <div class="listenchoices" id="listenChoices"></div>
+      <div id="listenMsg" class="msg"></div>
+      <div class="support" id="listenSupport"></div>
+    </div>
+
+    <div id="world" class="screen world playable hidden">
+      <canvas id="forestCanvas"></canvas>
+      <div class="hud row">
+        <button class="btn" onclick="leaveWorld()">🏠 Menu</button>
+        <button class="btn" id="muteBtnWorld" onclick="toggleMute()">🔊 Lyd til</button>
+        <span class="score">🌳 <span id="wSteps">0</span> skridt</span>
+      </div>
+      <div id="mapBubble" class="quest mapbubble hidden" aria-live="polite"></div>
+      <div class="dpad">
+        <span class="empty"></span><button id="dpup" aria-label="Gå op">⬆️</button><span class="empty"></span>
+        <button id="dpleft" aria-label="Gå til venstre">⬅️</button><span class="empty"></span><button id="dpright" aria-label="Gå til højre">➡️</button>
+        <span class="empty"></span><button id="dpdown" aria-label="Gå ned">⬇️</button><span class="empty"></span>
+      </div>
+    </div>
+
+    <script>
+      var WORDS = [
+        { w: "KAT", e: "🐱", h: "Den siger miau" }, { w: "HUND", e: "🐶", h: "Den siger vov" },
+        { w: "SOL", e: "☀️", h: "Den skinner om sommeren" }, { w: "HUS", e: "🏠", h: "Man bor i det" },
+        { w: "BIL", e: "🚗", h: "Den kører på vejen" }, { w: "TRÆ", e: "🌳", h: "Det har blade og grene" },
+        { w: "BLOMST", e: "🌷", h: "Den dufter godt" }, { w: "FUGL", e: "🐦", h: "Den kan flyve" },
+        { w: "FISK", e: "🐟", h: "Den kan svømme" }, { w: "HEST", e: "🐴", h: "Man kan ride på den" },
+        { w: "KAGE", e: "🍰", h: "Den er lækker at spise" }, { w: "ÆBLE", e: "🍎", h: "En frugt, ofte rød eller grøn" },
+        { w: "MÅNE", e: "🌙", h: "Den lyser om natten" }, { w: "STJERNE", e: "⭐", h: "Den twinkler på himlen" },
+        { w: "BOG", e: "📚", h: "Man kan læse i den" }, { w: "KO", e: "🐄", h: "Den siger muuh" },
+        { w: "GRIS", e: "🐷", h: "Den siger øf øf" }, { w: "IS", e: "🍦", h: "Den er kold og lækker" },
+        { w: "BOLD", e: "⚽", h: "Man kan spille med den" }, { w: "SKO", e: "👟", h: "Dem har man på fødderne" },
+        { w: "HAT", e: "🎩", h: "Den har man på hovedet" }, { w: "NØGLE", e: "🔑", h: "Den låser en dør op" },
+        { w: "BI", e: "🐝", h: "Den laver honning" }, { w: "FRØ", e: "🐸", h: "Den kan hoppe og kvekke" },
+        { w: "LØVE", e: "🦁", h: "Den brøler i junglen" }, { w: "SKOLE", e: "🏫", h: "Der går man i klasse" },
+        { w: "MUS", e: "🐭", h: "Den er lille og grå" }, { w: "BANAN", e: "🍌", h: "En lang gul frugt" },
+        { w: "JORDBÆR", e: "🍓", h: "En lille rød bær" }, { w: "ELEFANT", e: "🐘", h: "Den har en lang snabel" },
+        { w: "SKILDPADDE", e: "🐢", h: "Den har et hus på ryggen" }, { w: "KROKODILLE", e: "🐊", h: "Den har skarpe tænder" },
+        { w: "PINGVIN", e: "🐧", h: "Den kan ikke flyve, men svømme" }, { w: "SOMMERFUGL", e: "🦋", h: "Den har farvede vinger" },
+        { w: "ÆG", e: "🥚", h: "Det kommer fra en høne" }, { w: "ØJE", e: "👁️", h: "Dem ser du med" },
+        { w: "ØRE", e: "👂", h: "Dem hører du med" }, { w: "FOD", e: "🦶", h: "Dem går du på" },
+        { w: "ARM", e: "💪", h: "Dem løfter du med" }, { w: "ABE", e: "🐒", h: "Den klatrer i træer" },
+        { w: "SNE", e: "❄️", h: "Hvid og kold om vinteren" }, { w: "TOG", e: "🚂", h: "Den kører på skinner" },
+        { w: "BUS", e: "🚌", h: "Den kører på gaden" }, { w: "FLY", e: "✈️", h: "Den flyver højt oppe" },
+        { w: "BÅD", e: "⛵", h: "Den sejler på vandet" }, { w: "ØRN", e: "🦅", h: "Den er en stor rovfugl" },
+        { w: "PIGE", e: "👧", h: "Hun er et barn" },
+        { w: "TAND", e: "🦷", h: "Dem har du i munden" }, { w: "NÆSE", e: "👃", h: "Den dufter med den" },
+        { w: "HÅND", e: "✋", h: "Den kan du vinke med" }, { w: "STOL", e: "🪑", h: "Man sidder på den" },
+        { w: "SENG", e: "🛏️", h: "Man sover i den" }, { w: "MÆLK", e: "🥛", h: "Hvid drik fra koen" },
+        { w: "BRØD", e: "🍞", h: "Man smører pålæg på" }, { w: "TOMAT", e: "🍅", h: "Rød og rund i salaten" },
+        { w: "UGLE", e: "🦉", h: "Den sover om dagen" }, { w: "GRÆS", e: "🌱", h: "Det gror på plænen" },
+        { w: "REGN", e: "🌧️", h: "Vand der falder fra skyen" }, { w: "SKOV", e: "🌲", h: "Der vokser mange træer" },
+        { w: "CYKEL", e: "🚲", h: "Den har to hjul og pedaler" }, { w: "KANIN", e: "🐰", h: "Den hopper og gnaver gulerødder" },
+        { w: "PANDA", e: "🐼", h: "Sort-hvid bjørn fra Kina" }, { w: "TIGER", e: "🐯", h: "En stor striket kat" },
+        { w: "BJØRN", e: "🐻", h: "Den elsker honning" }, { w: "ZEBRA", e: "🦓", h: "Den har striber" },
+        { w: "GIRAF", e: "🦒", h: "Den har en meget lang hals" }, { w: "KAMEL", e: "🐪", h: "Den har pukler i ørkenen" },
+        { w: "SVANE", e: "🦢", h: "Hvid fugl på søen" }, { w: "KLOVN", e: "🤡", h: "Den er sjov i cirkus" },
+        { w: "KAFFE", e: "☕", h: "Voksne drikker det om morgenen" }, { w: "GAVE", e: "🎁", h: "Den pakker man ind" },
+        { w: "MAJS", e: "🌽", h: "Gul kolbe fra marken" }, { w: "DRENG", e: "👦", h: "Han er et barn" },
+        { w: "DRAGE", e: "🐉", h: "Den kan sprutte ild" },
+        { w: "CIRKUS", e: "🎪", h: "Der er artister og telte" }, { w: "BALLON", e: "🎈", h: "Den flyver op i luften" },
+        { w: "PARAPLY", e: "☂️", h: "Den holder dig tør i regn" }, { w: "REGNBUE", e: "🌈", h: "Farver på himlen efter regn" },
+        { w: "ANANAS", e: "🍍", h: "Tropisk frugt med krone" }, { w: "GUITAR", e: "🎸", h: "Man spiller musik på den" },
+        { w: "TROMME", e: "🥁", h: "Man slår rytmer på den" }, { w: "STRAND", e: "🏖️", h: "Sand og hav om sommeren" },
+        { w: "ENHJØRNING", e: "🦄", h: "En hest med et horn" }, { w: "KOKOSNØD", e: "🥥", h: "Brun nød fra palmen" },
+        { w: "MARIHØNE", e: "🐞", h: "Lille rød bille med prikker" }, { w: "PINDSVIN", e: "🦔", h: "Den har pigge på ryggen" }
+      ];
+      var DIFFS = {
+        let: { label: "Let", desc: "2–3 bogstaver", min: 2, max: 3 },
+        mellem: { label: "Mellem", desc: "4–5 bogstaver", min: 4, max: 5 },
+        svaer: { label: "Svær", desc: "6+ bogstaver", min: 6, max: 99 }
+      };
+      var difficulty = localStorage.getItem("lvsv_diff") || "let";
+      var score = parseInt(localStorage.getItem("lvsv_score") || "0", 10);
+      var stars = parseInt(localStorage.getItem("lvsv_stars") || "0", 10);
+      var animals = parseInt(localStorage.getItem("lvsv_animals") || "0", 10);
+      var journeySteps = parseInt(localStorage.getItem("lvsv_journey") || "0", 10);
+      var combo = 0;
+      var useLower = localStorage.getItem("lvsv_case") === "small";
+      var muted = localStorage.getItem("lvsv_muted") === "1";
+      var stats = { words: {}, letters: {}, read: {}, listen: {} };
+      try { stats = JSON.parse(localStorage.getItem("lvsv_stats") || "{}"); } catch (e) {}
+      stats.words = stats.words || {};
+      stats.letters = stats.letters || {};
+      stats.read = stats.read || {};
+      stats.listen = stats.listen || {};
+      var wrongSame = 0;
+      var total = 8, solvedS = 0, solvedR = 0, solvedL = 0;
+      var activeWords = [], item = null, built = [], tiles = [], done = false;
+      var readCorrect = null, listenCorrect = null, listenOptions = [], listenWrong = 0;
+
+      function save() {
+        localStorage.setItem("lvsv_diff", difficulty);
+        localStorage.setItem("lvsv_score", String(score));
+        localStorage.setItem("lvsv_stars", String(stars));
+        localStorage.setItem("lvsv_animals", String(animals));
+        localStorage.setItem("lvsv_journey", String(journeySteps));
+        localStorage.setItem("lvsv_case", useLower ? "small" : "upper");
+        localStorage.setItem("lvsv_stats", JSON.stringify(stats));
+      }
+      function cs(s) { return useLower ? s.toLowerCase() : s; }
+      function toggleCase() { useLower = !useLower; save(); refreshMenu(); }
+      function toggleMute() {
+        muted = !muted;
+        localStorage.setItem("lvsv_muted", muted ? "1" : "0");
+        refreshMuteButtons();
+        if (!muted) ping();
+      }
+      function refreshMuteButtons() {
+        ["muteBtnMenu", "muteBtnWorld"].forEach(function (id) {
+          var b = $(id);
+          if (b) b.textContent = muted ? "🔇 Lyd fra" : "🔊 Lyd til";
+        });
+      }
+      function toggleAdult() { $("adultPanel").classList.toggle("hidden"); refreshMenu(); }
+      function topEntries(obj, n) {
+        return Object.keys(obj).sort(function (a, b) { return obj[b] - obj[a]; }).slice(0, n);
+      }
+      function diffCount(a, b) {
+        var d = 0;
+        for (var i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) d++;
+        return d;
+      }
+      function similarDistractors(correct, pool) {
+        var others = pool.filter(function (x) { return x.w !== correct.w; });
+        var sameStart = others.filter(function (x) { return x.w[0] === correct.w[0]; });
+        var oneOff = others.filter(function (x) { return x.w.length === correct.w.length && diffCount(x.w, correct.w) === 1; });
+        var cand = [], seen = {};
+        sameStart.concat(oneOff).forEach(function (x) { if (!seen[x.w]) { seen[x.w] = 1; cand.push(x); } });
+        if (cand.length < 2) {
+          shuffle(others).forEach(function (x) { if (!seen[x.w] && cand.length < 2) { seen[x.w] = 1; cand.push(x); } });
+        }
+        return cand.slice(0, 2);
+      }
+      function wordsFor(d) {
+        var min = DIFFS[d].min, max = DIFFS[d].max;
+        return WORDS.filter(function (x) { return x.w.length >= min && x.w.length <= max; });
+      }
+      function shuffle(a) {
+        a = a.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      // Vægtet tilfældigt valg: ord med registrerede fejl kommer oftere igen,
+      // så spilleren får øvet netop de svære ord (adaptiv gentagelse).
+      function pickWeighted(pool, weightFn) {
+        var totalW = 0;
+        var weights = pool.map(function (x) { var w = weightFn(x); totalW += w; return w; });
+        var r = Math.random() * totalW;
+        for (var i = 0; i < pool.length; i++) {
+          r -= weights[i];
+          if (r <= 0) return i;
+        }
+        return pool.length - 1;
+      }
+      function wordErrorWeight(entry, keys) {
+        var w = 1;
+        keys.forEach(function (k) { w += (stats[k][entry.w] || 0) * 2; });
+        return w;
+      }
+      var audioCtx = null;
+      function getCtx() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          return audioCtx;
+        } catch (e) { return null; }
+      }
+      function playNotes(notes, type, vol) {
+        if (muted) return;
+        var ctx = getCtx();
+        if (!ctx) return;
+        type = type || "sine"; vol = vol || 0.25;
+        notes.forEach(function (n) {
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type; o.frequency.value = n.f;
+          g.gain.setValueAtTime(0.0001, ctx.currentTime + n.t);
+          g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + n.t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + n.t + n.d);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(ctx.currentTime + n.t); o.stop(ctx.currentTime + n.t + n.d + 0.05);
+        });
+      }
+      function ping() { playNotes([{ f: 660, t: 0, d: 0.15 }]); }
+      // Bogstavlyde som enstavelses-lydord, som den danske talesyntese udtaler
+      // forudsigeligt (konsonant + kort a). Pseudo-ord som "guh"/"duh" blev
+      // læst forkert (fx som "q"), så de er udskiftet med sikre stavelser.
+      var LETTER_SOUNDS = {
+        A: "a", B: "ba", C: "sa", D: "da", E: "e", F: "fa", G: "ga",
+        H: "ha", I: "i", J: "ja", K: "ka", L: "la", M: "ma",
+        N: "na", O: "o", P: "pa", R: "ra", S: "sa", T: "ta",
+        U: "u", V: "va", Y: "y", Æ: "æ", Ø: "ø", Å: "å"
+      };
+      function playLetterSound(letter) {
+        var sound = LETTER_SOUNDS[String(letter || "").toUpperCase()] || String(letter || "").toLowerCase();
+        speak(sound);
+      }
+      function buzz() { playNotes([{ f: 330, t: 0, d: 0.15 }, { f: 262, t: 0.15, d: 0.2 }]); }
+      function cheer() {
+        playNotes([
+          { f: 523, t: 0, d: 0.15 }, { f: 659, t: 0.15, d: 0.15 }, { f: 784, t: 0.3, d: 0.15 },
+          { f: 1047, t: 0.45, d: 0.35 }, { f: 784, t: 0.8, d: 0.12 }, { f: 1047, t: 0.92, d: 0.4 }
+        ], "triangle", 0.3);
+      }
+      function speak(text) {
+        try {
+          if (muted) return;
+          if (!("speechSynthesis" in window)) return;
+          var synth = window.speechSynthesis;
+          var speakNow = function () {
+            var voices = synth.getVoices();
+            var danish = voices.filter(function (x) {
+              return x.lang && x.lang.toLowerCase().replace("_", "-").indexOf("da") === 0;
+            });
+            // Prefer a locally available Danish voice; otherwise let the device use
+            // its da-DK fallback instead of substituting Norwegian or Swedish.
+            var v = danish.filter(function (x) { return x.localService; })[0] || danish[0];
+            var u = new SpeechSynthesisUtterance(String(text));
+            u.lang = "da-DK";
+            u.rate = 0.88;
+            u.pitch = 1.0;
+            u.volume = 1.0;
+            if (v) u.voice = v;
+            synth.cancel();
+            synth.speak(u);
+          };
+          if (synth.getVoices().length === 0) {
+            var timer = setTimeout(speakNow, 500);
+            synth.onvoiceschanged = function () {
+              clearTimeout(timer);
+              speakNow();
+            };
+          } else {
+            speakNow();
+          }
+        } catch (e) {}
+      }
+      function $(id) { return document.getElementById(id); }
+      function show(screen) {
+        ["menu", "spell", "read", "listen", "world"].forEach(function (s) { $(s).classList.add("hidden"); });
+        $(screen).classList.remove("hidden");
+      }
+      var journeyMilestones = [
+        { at: 10, icon: "🐿️", name: "Egernet" },
+        { at: 20, icon: "🦉", name: "Uglen" },
+        { at: 30, icon: "🦊", name: "Ræven" },
+        { at: 40, icon: "🦌", name: "Rådyret" },
+        { at: 50, icon: "🐻", name: "Bjørnen" },
+        { at: 60, icon: "🦔", name: "Pindsvinet" },
+        { at: 70, icon: "🌟", name: "Skovmesteren" }
+      ];
+      function journeyInfo() {
+        var next = journeyMilestones.find(function (m) { return journeySteps < m.at; });
+        var previous = next ? (journeyMilestones[journeyMilestones.indexOf(next) - 1] || { at: 0 }) : journeyMilestones[journeyMilestones.length - 1];
+        var segmentStart = previous.at;
+        var segmentEnd = next ? next.at : previous.at + 10;
+        return { next: next, start: segmentStart, end: segmentEnd, progress: Math.max(0, Math.min(10, journeySteps - segmentStart)) };
+      }
+      function renderJourney() {
+        var info = journeyInfo();
+        var dots = "";
+        for (var i = 0; i < 10; i++) dots += '<span class="journey-dot' + (i < info.progress ? ' done' : '') + '"></span>';
+        var target = info.next ? info.next.icon + " " + info.next.name : "🏅 Skovlegende";
+        $("journeyBox").innerHTML =
+          '<div class="journey-head"><span>🌳 Dit skoveventyr</span><span>' + journeySteps + ' opgaver</span></div>' +
+          '<div class="journey-track">' + dots + '</div>' +
+          '<div class="journey-foot"><span>Næste ven: ' + target + '</span><span>' + (info.next ? (info.next.at - journeySteps) + ' opgaver endnu' : 'Du er skovlegende!') + '</span></div>';
+        $("journeyBox").style.cursor = "pointer";
+        $("journeyBox").onclick = speakJourney;
+      }
+      function speakJourney() {
+        var info = journeyInfo();
+        var t = "Du har klaret " + journeySteps + " opgaver i skoven. ";
+        t += info.next
+          ? "Næste ven er " + info.next.name + ". Der mangler " + (info.next.at - journeySteps) + " opgaver."
+          : "Du er skovlegende! Tillykke!";
+        speak(t);
+      }
+      var forestChapters = [
+        { at: 0, friend: "🐿️", name: "Egernets nøddekurv", intro: "Egernet har tabt sine nødder. Hjælp med at finde dem!" },
+        { at: 10, friend: "🦉", name: "Uglens nattepost", intro: "Uglen skal sende breve ud i skoven. Hjælp den med ordene!" },
+        { at: 20, friend: "🦊", name: "Rævens hemmelige sti", intro: "Ræven har glemt vejen. Løs opgaverne, så finder I stien!" },
+        { at: 30, friend: "🦌", name: "Rådyrets blomstereng", intro: "Rådyret vil plante en blomstereng. Hjælp med at samle frø!" },
+        { at: 40, friend: "🐻", name: "Bjørnens fest", intro: "Bjørnen gør klar til skovfest. Der mangler hjælp fra en læseven!" },
+        { at: 50, friend: "🦔", name: "Pindsvinets lanterner", intro: "Pindsvinet skal tænde lanterner langs skovstien!" },
+        { at: 60, friend: "🦋", name: "Den store skovfest", intro: "Alle skovens venner er samlet. Hjælp med de sidste forberedelser!" }
+      ];
+      function currentChapter() {
+        var chapter = forestChapters[0];
+        forestChapters.forEach(function (c) { if (journeySteps >= c.at) chapter = c; });
+        return chapter;
+      }
+      var currentTaskText = "";
+      function updateQuest(mode, target) {
+        var chapter = currentChapter();
+        var id = mode === "spell" ? "questS" : mode === "read" ? "questR" : "questL";
+        var el = $(id);
+        if (!el) return;
+        var task = mode === "spell"
+          ? "Stav ordet " + target + " for at hjælpe din skovven."
+          : mode === "read"
+            ? "Find ordet, der passer til billedet."
+            : "Lyt efter lyden og find det rigtige bogstav.";
+        currentTaskText = task;
+        el.classList.remove("complete");
+        el.innerHTML =
+          '<div class="quest-face">' + chapter.friend + '</div>' +
+          '<div class="quest-copy"><div class="quest-title">' + chapter.name + '</div>' +
+          '<div class="quest-line">' + task + '</div>' +
+          '<span class="quest-tag">🌿 ' + (journeySteps % 10) + ' af 10 små skridt til næste skovven</span>' +
+          ' <button class="btn" style="min-height:30px;font-size:12px;padding:3px 10px;margin-top:4px" onclick="speak(currentTaskText)">🔊 Hør opgaven</button></div>';
+      }
+      function completeQuest(mode) {
+        var id = mode === "spell" ? "questS" : mode === "read" ? "questR" : "questL";
+        var el = $(id);
+        if (!el) return;
+        el.classList.add("complete");
+        var copy = el.querySelector(".quest-line");
+        if (copy) copy.textContent = "Hurra! I klarede det sammen! 🌟";
+        var tag = el.querySelector(".quest-tag");
+        if (tag) tag.innerHTML = '🍃 <span class="forest-reward">En skovskat er fundet!</span>';
+      }
+
+      /* Version 6b – oplevet 2D-skov set ovenfra: styr figuren hen til vennen */
+      var FOREST_W = 1900, FOREST_H = 1150;
+      var FRIEND_SPOTS = [
+        { x: 260, y: 950 },
+        { x: 520, y: 700 },
+        { x: 830, y: 860 },
+        { x: 1090, y: 540 },
+        { x: 1360, y: 350 },
+        { x: 1580, y: 640 },
+        { x: 1760, y: 220 }
+      ];
+      var trees = [], patches = [], tufts = [], flowers = [], pebbles = [], butterflies = [];
+      (function buildForest() {
+        var seed = 42;
+        function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+        function distToPath(x, y) {
+          var best = 1e9;
+          for (var k = 1; k < FRIEND_SPOTS.length; k++) {
+            var a = FRIEND_SPOTS[k - 1], b = FRIEND_SPOTS[k];
+            var abx = b.x - a.x, aby = b.y - a.y;
+            var t = Math.max(0, Math.min(1, ((x - a.x) * abx + (y - a.y) * aby) / (abx * abx + aby * aby)));
+            var px = a.x + t * abx, py = a.y + t * aby;
+            best = Math.min(best, Math.hypot(px - x, py - y));
+          }
+          return best;
+        }
+        for (var i = 0; i < 90; i++) {
+          var x = 50 + rnd() * (FOREST_W - 100);
+          var y = 50 + rnd() * (FOREST_H - 100);
+          var ok = true;
+          FRIEND_SPOTS.forEach(function (s) { if (Math.hypot(s.x - x, s.y - y) < 140) ok = false; });
+          if (distToPath(x, y) < 90) ok = false;
+          if (Math.hypot(1250 - x, 960 - y) < 210) ok = false; // dammen
+          if (!ok) continue;
+          var r = rnd();
+          trees.push({ x: x, y: y, k: r < 0.52 ? "tree" : r < 0.74 ? "bush" : r < 0.88 ? "rock" : "mushroom", v: rnd() });
+        }
+        for (var g = 0; g < 260; g++) {
+          tufts.push({ x: rnd() * FOREST_W, y: rnd() * FOREST_H, s: 0.7 + rnd() * 0.9 });
+        }
+        for (var f = 0; f < 30; f++) {
+          var fx = 40 + rnd() * (FOREST_W - 80), fy = 40 + rnd() * (FOREST_H - 80);
+          if (distToPath(fx, fy) > 70) flowers.push({ x: fx, y: fy, c: ["#f472b6", "#fbbf24", "#c084fc", "#fb7185", "#fff"][Math.floor(rnd() * 5)] });
+        }
+        for (var k = 1; k < FRIEND_SPOTS.length; k++) {
+          var a2 = FRIEND_SPOTS[k - 1], b2 = FRIEND_SPOTS[k];
+          var d = Math.hypot(b2.x - a2.x, b2.y - a2.y);
+          for (var p = 34; p < d; p += 52) {
+            var t2 = p / d;
+            pebbles.push({ x: a2.x + (b2.x - a2.x) * t2 + (rnd() - 0.5) * 46, y: a2.y + (b2.y - a2.y) * t2 + (rnd() - 0.5) * 46, r: 2 + rnd() * 3 });
+          }
+        }
+        for (var b3 = 0; b3 < 8; b3++) {
+          butterflies.push({ x: 100 + rnd() * (FOREST_W - 200), y: 100 + rnd() * (FOREST_H - 200), ph: rnd() * 6.28, sp: 0.5 + rnd() * 0.6, c: rnd() < 0.5 ? "🦋" : "🐝" });
+        }
+        for (var j = 0; j < 45; j++) {
+          patches.push({ x: rnd() * FOREST_W, y: rnd() * FOREST_H, r: 22 + rnd() * 46, light: rnd() < 0.5 });
+        }
+      })();
+      var player = { x: FRIEND_SPOTS[0].x, y: FRIEND_SPOTS[0].y + 110 };
+      var moveDir = { x: 0, y: 0 };
+      var keysDown = {};
+      var nearFriend = -1, spokeFor = -1, worldLoopRunning = false;
+      function forestFriendIdx() {
+        return Math.min(forestChapters.length - 1, Math.floor(journeySteps / 10));
+      }
+      function setMove(x, y) { moveDir.x = x; moveDir.y = y; }
+      function bindDpad() {
+        var map = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+        Object.keys(map).forEach(function (k) {
+          var el = $("dp" + k);
+          if (!el) return;
+          el.addEventListener("pointerdown", function (e) { e.preventDefault(); setMove(map[k][0], map[k][1]); });
+          ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) {
+            el.addEventListener(t, function () { setMove(0, 0); });
+          });
+        });
+        window.addEventListener("keydown", function (e) {
+          keysDown[e.key] = true;
+          // Piletasterne skal styre figuren – ikke scrolle siden – når skoven er åben
+          if ($("world") && !$("world").classList.contains("hidden") &&
+              ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].indexOf(e.key) !== -1) {
+            e.preventDefault();
+          }
+        });
+        window.addEventListener("keyup", function (e) { keysDown[e.key] = false; });
+      }
+      var lastBubbleFriend = -2; // -2 = "ingen boble vist endnu"
+      function updateMapBubble() {
+        if (nearFriend === lastBubbleFriend) return; // kun ved ændring – ikke hver frame
+        lastBubbleFriend = nearFriend;
+        var box = $("mapBubble");
+        if (nearFriend < 0) { box.classList.add("hidden"); return; }
+        var c = forestChapters[nearFriend];
+        var idx = forestFriendIdx();
+        var state = nearFriend < idx ? "done" : nearFriend === idx ? "active" : "locked";
+        var html = '<div class="quest-face">' + (state === "locked" ? "🌲" : c.friend) + '</div>' +
+          '<div class="quest-copy"><div class="quest-title">' + c.name + '</div><div class="quest-line">';
+        if (state === "active") html += c.intro;
+        else if (state === "done") html += "Tak for hjælpen! Du har allerede hjulpet mig. 💚";
+        else html += "Denne ven venter længere fremme i skoven. 🔒";
+        html += '</div>';
+        if (state === "active") {
+          html += '<div class="smalltools" style="margin-top:8px;justify-content:flex-start">' +
+            '<button class="btn" onclick="startSpell()">🔤 Stav</button>' +
+            '<button class="btn" onclick="startRead()">👀 Læs</button>' +
+            '<button class="btn" onclick="startListen()">👂 Lyt</button></div>';
+        }
+        html += '</div>';
+        box.innerHTML = html;
+        box.classList.remove("hidden");
+        if (state === "active" && spokeFor !== nearFriend) {
+          spokeFor = nearFriend;
+          speak(c.intro.toLowerCase());
+        }
+      }
+      function drawForest() {
+        var cv = $("forestCanvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var dpr = window.devicePixelRatio || 1;
+        var w = cv.clientWidth, h = cv.clientHeight;
+        if (w === 0 || h === 0) return;
+        if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        var camX = Math.max(0, Math.min(Math.max(0, FOREST_W - w), player.x - w / 2));
+        var camY = Math.max(0, Math.min(Math.max(0, FOREST_H - h), player.y - h / 2));
+        var time = Date.now();
+        ctx.textAlign = "center";
+
+        /* --- græs med dybde --- */
+        var grass = ctx.createLinearGradient(0, 0, 0, h);
+        grass.addColorStop(0, "#b2e39c");
+        grass.addColorStop(1, "#94cf85");
+        ctx.fillStyle = grass;
+        ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        ctx.translate(-camX, -camY);
+        patches.forEach(function (p) {
+          ctx.fillStyle = p.light ? "rgba(255,255,255,.13)" : "rgba(70,150,80,.13)";
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.284); ctx.fill();
+        });
+        // græstufter
+        ctx.strokeStyle = "rgba(70,150,75,.55)";
+        ctx.lineWidth = 2;
+        tufts.forEach(function (t) {
+          var s = t.s;
+          ctx.beginPath();
+          ctx.moveTo(t.x, t.y); ctx.lineTo(t.x - 3 * s, t.y - 7 * s);
+          ctx.moveTo(t.x, t.y); ctx.lineTo(t.x, t.y - 9 * s);
+          ctx.moveTo(t.x, t.y); ctx.lineTo(t.x + 3 * s, t.y - 7 * s);
+          ctx.stroke();
+        });
+        // blomster
+        flowers.forEach(function (f) {
+          ctx.fillStyle = f.c;
+          for (var i = 0; i < 5; i++) {
+            var a = i / 5 * 6.284;
+            ctx.beginPath();
+            ctx.arc(f.x + Math.cos(a) * 4, f.y + Math.sin(a) * 4, 3, 0, 6.284);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath(); ctx.arc(f.x, f.y, 2.4, 0, 6.284); ctx.fill();
+        });
+
+        /* --- dam med animerede ringe --- */
+        ctx.fillStyle = "#7fc3de";
+        ctx.beginPath(); ctx.ellipse(1250, 960, 148, 90, 0, 0, 6.284); ctx.fill();
+        ctx.fillStyle = "#9fd6ea";
+        ctx.beginPath(); ctx.ellipse(1250, 960, 132, 78, 0, 0, 6.284); ctx.fill();
+        for (var r = 0; r < 3; r++) {
+          var rp = ((time / 1000) + r * 0.8) % 2.4 / 2.4;
+          ctx.strokeStyle = "rgba(255,255,255," + (0.4 * (1 - rp)).toFixed(3) + ")";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(1250, 960, 20 + rp * 100, 12 + rp * 58, 0, 0, 6.284); ctx.stroke();
+        }
+        // åkander
+        ctx.fillStyle = "#4fae6d";
+        ctx.beginPath(); ctx.ellipse(1210, 930, 14, 7, 0.4, 0, 6.284); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(1290, 980, 12, 6, -0.3, 0, 6.284); ctx.fill();
+        ctx.font = "26px serif";
+        ctx.fillText("🦆", 1265, 945);
+
+        /* --- sti med kant og småsten --- */
+        ctx.strokeStyle = "#cdb87f"; ctx.lineWidth = 50; ctx.lineJoin = "round"; ctx.lineCap = "round";
+        ctx.beginPath();
+        FRIEND_SPOTS.forEach(function (s, i) { i === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y); });
+        ctx.stroke();
+        ctx.strokeStyle = "#e8d9a8"; ctx.lineWidth = 40;
+        ctx.stroke();
+        ctx.strokeStyle = "#f3e9c8"; ctx.lineWidth = 18;
+        ctx.setLineDash([24, 26]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(140,120,80,.5)";
+        pebbles.forEach(function (p) {
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.284); ctx.fill();
+        });
+
+        /* --- vennernes pladser: lysning + skilt --- */
+        var idx = forestFriendIdx();
+        FRIEND_SPOTS.forEach(function (s, i) {
+          ctx.fillStyle = "rgba(255,250,220,.35)";
+          ctx.beginPath(); ctx.ellipse(s.x, s.y + 26, 62, 30, 0, 0, 6.284); ctx.fill();
+        });
+
+        /* --- træer, buske, sten, svampe (sorteret efter y) --- */
+        function shadow(x, y, rx, ry) {
+          ctx.fillStyle = "rgba(40,80,50,.18)";
+          ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.284); ctx.fill();
+        }
+        trees.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (t) {
+          if (t.k === "tree") {
+            shadow(t.x, t.y + 14, 30, 10);
+            ctx.fillStyle = "#8a5a33";
+            ctx.fillRect(t.x - 6, t.y - 10, 12, 24);
+            var g1 = t.v < 0.5 ? "#3e9e5f" : "#4aa865";
+            ctx.fillStyle = g1;
+            ctx.beginPath(); ctx.arc(t.x, t.y - 34, 26, 0, 6.284); ctx.fill();
+            ctx.beginPath(); ctx.arc(t.x - 19, t.y - 16, 18, 0, 6.284); ctx.fill();
+            ctx.beginPath(); ctx.arc(t.x + 19, t.y - 18, 18, 0, 6.284); ctx.fill();
+            ctx.fillStyle = "#6cc98b";
+            ctx.beginPath(); ctx.arc(t.x - 7, t.y - 38, 11, 0, 6.284); ctx.fill();
+          } else if (t.k === "bush") {
+            shadow(t.x, t.y + 8, 24, 8);
+            ctx.fillStyle = "#4fae6d";
+            ctx.beginPath(); ctx.arc(t.x - 10, t.y - 2, 13, 0, 6.284); ctx.fill();
+            ctx.beginPath(); ctx.arc(t.x + 9, t.y, 11, 0, 6.284); ctx.fill();
+            ctx.beginPath(); ctx.arc(t.x, t.y - 10, 13, 0, 6.284); ctx.fill();
+            ctx.fillStyle = "#e04848";
+            ctx.beginPath(); ctx.arc(t.x - 4, t.y - 4, 2.5, 0, 6.284); ctx.fill();
+            ctx.beginPath(); ctx.arc(t.x + 7, t.y - 8, 2.5, 0, 6.284); ctx.fill();
+          } else if (t.k === "rock") {
+            shadow(t.x, t.y + 6, 18, 6);
+            ctx.fillStyle = "#9aa5a1";
+            ctx.beginPath(); ctx.ellipse(t.x, t.y, 16, 11, 0, 0, 6.284); ctx.fill();
+            ctx.fillStyle = "#b9c2be";
+            ctx.beginPath(); ctx.ellipse(t.x - 4, t.y - 4, 9, 5, 0.3, 0, 6.284); ctx.fill();
+          } else {
+            shadow(t.x, t.y + 6, 10, 4);
+            ctx.fillStyle = "#f5f0e6";
+            ctx.fillRect(t.x - 3, t.y - 4, 6, 10);
+            ctx.fillStyle = "#e04848";
+            ctx.beginPath(); ctx.ellipse(t.x, t.y - 6, 10, 6, 0, 3.142, 0); ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.arc(t.x - 3, t.y - 8, 1.6, 0, 6.284); ctx.fill();
+            ctx.beginPath(); ctx.arc(t.x + 4, t.y - 7, 1.4, 0, 6.284); ctx.fill();
+          }
+        });
+
+        /* --- vennernerne med skygge, skilt og status --- */
+        FRIEND_SPOTS.forEach(function (s, i) {
+          var c = forestChapters[i];
+          shadow(s.x, s.y + 20, 26, 9);
+          ctx.save();
+          if (i > idx) ctx.filter = "grayscale(1) opacity(.55)";
+          if (i === idx) {
+            var pulse = 0.5 + Math.sin(time / 300) * 0.5;
+            ctx.strokeStyle = "rgba(247,202,85," + (0.35 + pulse * 0.4).toFixed(3) + ")";
+            ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(s.x, s.y - 4, 34 + pulse * 5, 0, 6.284); ctx.stroke();
+          }
+          ctx.font = "48px serif";
+          ctx.fillText(c.friend, s.x, s.y + 16);
+          ctx.filter = "none";
+          // navneskilt
+          ctx.fillStyle = "rgba(255,255,255,.88)";
+          var tw = ctx.measureText(c.name).width;
+          ctx.beginPath();
+          var nx = s.x - tw / 2 - 10, ny = s.y + 26;
+          if (ctx.roundRect) { ctx.roundRect(nx, ny, tw + 20, 22, 11); ctx.fill(); }
+          else ctx.fillRect(nx, ny, tw + 20, 22);
+          ctx.fillStyle = "#2f5546";
+          ctx.font = "bold 13px sans-serif";
+          ctx.fillText(c.name, s.x, ny + 15);
+          if (i < idx) ctx.fillText("✅", s.x + 26, s.y - 18);
+          if (i === idx) {
+            var bob = Math.sin(time / 220) * 6;
+            ctx.font = "30px serif";
+            ctx.fillText("❗", s.x + 28, s.y - 26 + bob);
+          }
+          ctx.restore();
+        });
+
+        /* --- sommerfugle og bier --- */
+        ctx.font = "17px serif";
+        butterflies.forEach(function (b) {
+          var bx = b.x + Math.sin(time / 900 * b.sp + b.ph) * 46;
+          var by = b.y + Math.sin(time / 1300 * b.sp + b.ph * 2) * 26;
+          ctx.fillText(b.c, bx, by);
+        });
+
+        /* --- spilleren --- */
+        var moving = Math.abs(moveDir.x) + Math.abs(moveDir.y) > 0;
+        var bob2 = moving ? Math.sin(time / 110) * 2.4 : 0;
+        shadow(player.x, player.y + 20, 16, 6);
+        ctx.fillStyle = "#3d7bd9";
+        ctx.beginPath(); ctx.ellipse(player.x, player.y + 6 + bob2, 12, 14, 0, 0, 6.284); ctx.fill();
+        ctx.fillStyle = "#ffd9b3";
+        ctx.beginPath(); ctx.arc(player.x, player.y - 14 + bob2, 11, 0, 6.284); ctx.fill();
+        ctx.fillStyle = "#6b4423";
+        ctx.beginPath(); ctx.arc(player.x, player.y - 18 + bob2, 11, 3.34, 6.08); ctx.fill();
+        ctx.fillStyle = "#20303c";
+        ctx.beginPath(); ctx.arc(player.x - 4, player.y - 13 + bob2, 1.6, 0, 6.284); ctx.fill();
+        ctx.beginPath(); ctx.arc(player.x + 4, player.y - 13 + bob2, 1.6, 0, 6.284); ctx.fill();
+        ctx.restore();
+
+        /* --- blød vignette --- */
+        var vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.42, w / 2, h / 2, Math.max(w, h) * 0.72);
+        vig.addColorStop(0, "rgba(20,60,30,0)");
+        vig.addColorStop(1, "rgba(20,60,30,.16)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+      }
+      function worldLoop() {
+        if ($("world").classList.contains("hidden")) { worldLoopRunning = false; return; }
+        var dx = moveDir.x, dy = moveDir.y;
+        if (keysDown.ArrowLeft || keysDown.a) dx -= 1;
+        if (keysDown.ArrowRight || keysDown.d) dx += 1;
+        if (keysDown.ArrowUp || keysDown.w) dy -= 1;
+        if (keysDown.ArrowDown || keysDown.s) dy += 1;
+        var len = Math.hypot(dx, dy);
+        if (len > 0) {
+          player.x += (dx / len) * 3.4;
+          player.y += (dy / len) * 3.4;
+          player.x = Math.max(40, Math.min(FOREST_W - 40, player.x));
+          player.y = Math.max(40, Math.min(FOREST_H - 40, player.y));
+          trees.forEach(function (t) {
+            var d = Math.hypot(t.x - player.x, t.y - player.y);
+            if (d < 44 && d > 0) {
+              player.x += (player.x - t.x) / d * (44 - d);
+              player.y += (player.y - t.y) / d * (44 - d);
+            }
+          });
+        }
+        nearFriend = -1;
+        var bestD = 1e9;
+        FRIEND_SPOTS.forEach(function (s, i) {
+          var d = Math.hypot(s.x - player.x, s.y - player.y);
+          if (d < 110 && d < bestD) { bestD = d; nearFriend = i; }
+        });
+        updateMapBubble();
+        $("wSteps").textContent = journeySteps;
+        drawForest();
+        requestAnimationFrame(worldLoop);
+      }
+      function openWorld() {
+        $("wSteps").textContent = journeySteps;
+        bindDpadOnce();
+        show("world");
+        lastBubbleFriend = -2; // tving boblen til at opdatere ved indgang
+        spokeFor = -1; // byd velkommen, når man går hen til vennen
+        if (!worldLoopRunning) { worldLoopRunning = true; requestAnimationFrame(worldLoop); }
+      }
+      var dpadBound = false;
+      function bindDpadOnce() {
+        if (dpadBound) return;
+        dpadBound = true;
+        bindDpad();
+      }
+
+      function registerCorrect() {
+        animals++;
+        journeySteps++;
+        combo++;
+        score += 10;
+        var bonus = combo > 0 && combo % 3 === 0 ? 5 : 0;
+        score += bonus;
+        save();
+        $("scoreM").textContent = score;
+        ["scoreS", "scoreR", "scoreL"].forEach(function (id) { if ($(id)) $(id).textContent = score; });
+        renderJourney();
+        var milestone = journeyMilestones.some(function (m) { return m.at === journeySteps; });
+        if (milestone) {
+          $("journeyBox").classList.remove("celebrate");
+          void $("journeyBox").offsetWidth;
+          $("journeyBox").classList.add("celebrate");
+          setTimeout(function () { $("journeyBox").classList.remove("celebrate"); }, 1100);
+        }
+        return { bonus: bonus, milestone: milestone };
+      }
