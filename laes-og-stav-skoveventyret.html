@@ -396,10 +396,8 @@
       <p class="sub" style="font-size:14px">Vælg sværhedsgrad:</p>
       <div class="diffs" id="diffs"></div>
       <div style="display:flex;flex-direction:column;gap:14px;width:100%">
-        <button class="btn big green" onclick="speak('Vi skal til skoven! Hjælp skovens venner.');openWorld()">🌳 Til skoven<small>Mød skovens venner og hjælp dem</small></button>
-        <button class="btn big sky" onclick="startSpell()">🔤 Stav ordet<small>Byg ordet med bogstaverne</small></button>
-        <button class="btn big violet" onclick="startRead()">👀 Find ordet<small>Hvilket ord passer til billedet?</small></button>
-        <button class="btn big green" onclick="startListen()">👂 Lyt og find<small>Hvilket bogstav har denne lyd?</small></button>
+        <button class="btn big green" onclick="openWorld()">🌳 Til skoven<small>Gå hen til en skovven og vælg en opgave</small></button>
+        <p class="sub" style="font-size:14px">Opgaverne starter ved skovens venner – ikke direkte fra menuen.</p>
       </div>
       <div class="journey" id="journeyBox" aria-live="polite"></div>
       <div class="badges"><span class="s1">⭐ <span id="scoreM">0</span> point</span><span class="s2">🏆 <span id="starsM">0</span> guldmedaljer</span><span class="s3" style="color:#15803d">📚 <span id="animalsM">0</span> opgaver</span></div>
@@ -418,7 +416,7 @@
 
     <div id="spell" class="screen spell hidden">
       <div class="row">
-        <button class="btn" onclick="goMenu('spell')">← Tilbage</button>
+        <button class="btn" onclick="goMenu('spell')">← Skoven</button>
         <span class="score" style="color:#075985">⭐ <span id="scoreS">0</span> point</span>
       </div>
       <div class="progress"><div id="progressS"></div></div>
@@ -428,6 +426,7 @@
         <button class="btn hear" onclick="hearWord()">🔊 Hør ordet</button>
         <button class="btn hear" onclick="playLetterSound(item.w[built.length] || item.w[item.w.length-1])">🔤 Hør næste bogstavlyd</button>
         <div id="wordFlash"></div>
+        <div id="syllableHint" class="hint"></div>
         <div id="hintBox" class="hint">Tryk på bogstaverne i den rigtige rækkefølge.</div>
       </div>
       <div class="slotrow" id="slots"></div>
@@ -437,12 +436,13 @@
         <button class="btn" onclick="undo()">↩️ Fortryd</button>
         <button class="btn" onclick="resetRound()">🔄 Bland igen</button>
         <button class="btn" onclick="showHint()">💡 Hint</button>
+        <button class="btn hidden" id="skipSpell" onclick="skipCurrentTask()">⏭️ Spring over</button>
       </div>
     </div>
 
     <div id="read" class="screen read hidden">
       <div class="row">
-        <button class="btn" onclick="goMenu('read')">← Tilbage</button>
+        <button class="btn" onclick="goMenu('read')">← Skoven</button>
         <span class="score" style="color:#5b21b6">⭐ <span id="scoreR">0</span> point</span>
       </div>
       <div class="progress"><div id="progressR"></div></div>
@@ -453,11 +453,14 @@
       </div>
       <div id="readMsg" class="msg"></div>
       <div class="opts" id="opts"></div>
+      <div class="smalltools">
+        <button class="btn hidden" id="skipRead" onclick="skipCurrentTask()">⏭️ Spring over</button>
+      </div>
     </div>
 
     <div id="listen" class="screen listen hidden">
       <div class="row">
-        <button class="btn" onclick="goMenu('listen')">← Tilbage</button>
+        <button class="btn" onclick="goMenu('listen')">← Skoven</button>
         <span class="score" style="color:#166534">⭐ <span id="scoreL">0</span> point</span>
       </div>
       <div class="progress"><div id="progressL"></div></div>
@@ -471,6 +474,39 @@
       <div class="listenchoices" id="listenChoices"></div>
       <div id="listenMsg" class="msg"></div>
       <div class="support" id="listenSupport"></div>
+      <div class="smalltools">
+        <button class="btn hidden" id="skipListen" onclick="skipCurrentTask()">⏭️ Spring over</button>
+      </div>
+    </div>
+
+    <div id="onboard" class="screen menu hidden">
+      <div class="emoji">🧭</div>
+      <h1>Velkommen til skoven!</h1>
+      <p class="sub">Sådan kommer du i gang:</p>
+      <div class="adult" style="text-align:left">
+        <h2>Din lille guide 🌳</h2>
+        <ul>
+          <li><b>1.</b> Tryk et sted i skoven, så går figuren derhen.</li>
+          <li><b>2.</b> Gå hen til en skovven med ❗ over hovedet.</li>
+          <li><b>3.</b> Vælg <b>Stav</b>, <b>Læs</b> eller <b>Lyt</b> i boblen.</li>
+        </ul>
+        <p>Hver skovven har sin egen lille opgave. Hjælp med 3 rigtige forsøg, så låses næste ven op!</p>
+      </div>
+      <button class="btn big green" onclick="finishOnboarding()">🌳 Start eventyret<small>Vi går ud i skoven sammen</small></button>
+    </div>
+
+    <div id="result" class="screen read hidden">
+      <div class="row">
+        <button class="btn" onclick="openWorld()">← Til skoven</button>
+        <span class="score" style="color:#5b21b6">🏆 <span id="resultStars">0</span> guldmedaljer</span>
+      </div>
+      <div class="emoji" id="resultEmoji">🌟</div>
+      <h1 id="resultTitle">Flottet!</h1>
+      <p class="sub" id="resultSubtitle"></p>
+      <div class="badges" id="resultBadges"></div>
+      <p class="hint" id="resultWords"></p>
+      <button class="btn big green" onclick="openWorld()">🌳 Til skoven<small>Fortsæt eventyret hos skovens venner</small></button>
+      <button class="btn" onclick="leaveWorld()">🏠 Menu</button>
     </div>
 
     <div id="world" class="screen world playable hidden">
@@ -489,57 +525,96 @@
     </div>
 
     <script>
-      var WORDS = [
-        { w: "KAT", e: "🐱", h: "Den siger miau" }, { w: "HUND", e: "🐶", h: "Den siger vov" },
-        { w: "SOL", e: "☀️", h: "Den skinner om sommeren" }, { w: "HUS", e: "🏠", h: "Man bor i det" },
-        { w: "BIL", e: "🚗", h: "Den kører på vejen" }, { w: "TRÆ", e: "🌳", h: "Det har blade og grene" },
-        { w: "BLOMST", e: "🌷", h: "Den dufter godt" }, { w: "FUGL", e: "🐦", h: "Den kan flyve" },
-        { w: "FISK", e: "🐟", h: "Den kan svømme" }, { w: "HEST", e: "🐴", h: "Man kan ride på den" },
-        { w: "KAGE", e: "🍰", h: "Den er lækker at spise" }, { w: "ÆBLE", e: "🍎", h: "En frugt, ofte rød eller grøn" },
-        { w: "MÅNE", e: "🌙", h: "Den lyser om natten" }, { w: "STJERNE", e: "⭐", h: "Den twinkler på himlen" },
-        { w: "BOG", e: "📚", h: "Man kan læse i den" }, { w: "KO", e: "🐄", h: "Den siger muuh" },
-        { w: "GRIS", e: "🐷", h: "Den siger øf øf" }, { w: "IS", e: "🍦", h: "Den er kold og lækker" },
-        { w: "BOLD", e: "⚽", h: "Man kan spille med den" }, { w: "SKO", e: "👟", h: "Dem har man på fødderne" },
-        { w: "HAT", e: "🎩", h: "Den har man på hovedet" }, { w: "NØGLE", e: "🔑", h: "Den låser en dør op" },
-        { w: "BI", e: "🐝", h: "Den laver honning" }, { w: "FRØ", e: "🐸", h: "Den kan hoppe og kvekke" },
-        { w: "LØVE", e: "🦁", h: "Den brøler i junglen" }, { w: "SKOLE", e: "🏫", h: "Der går man i klasse" },
-        { w: "MUS", e: "🐭", h: "Den er lille og grå" }, { w: "BANAN", e: "🍌", h: "En lang gul frugt" },
-        { w: "JORDBÆR", e: "🍓", h: "En lille rød bær" }, { w: "ELEFANT", e: "🐘", h: "Den har en lang snabel" },
-        { w: "SKILDPADDE", e: "🐢", h: "Den har et hus på ryggen" }, { w: "KROKODILLE", e: "🐊", h: "Den har skarpe tænder" },
-        { w: "PINGVIN", e: "🐧", h: "Den kan ikke flyve, men svømme" }, { w: "SOMMERFUGL", e: "🦋", h: "Den har farvede vinger" },
-        { w: "ÆG", e: "🥚", h: "Det kommer fra en høne" }, { w: "ØJE", e: "👁️", h: "Dem ser du med" },
-        { w: "ØRE", e: "👂", h: "Dem hører du med" }, { w: "FOD", e: "🦶", h: "Dem går du på" },
-        { w: "ARM", e: "💪", h: "Dem løfter du med" }, { w: "ABE", e: "🐒", h: "Den klatrer i træer" },
-        { w: "SNE", e: "❄️", h: "Hvid og kold om vinteren" }, { w: "TOG", e: "🚂", h: "Den kører på skinner" },
-        { w: "BUS", e: "🚌", h: "Den kører på gaden" }, { w: "FLY", e: "✈️", h: "Den flyver højt oppe" },
-        { w: "BÅD", e: "⛵", h: "Den sejler på vandet" }, { w: "ØRN", e: "🦅", h: "Den er en stor rovfugl" },
-        { w: "PIGE", e: "👧", h: "Hun er et barn" },
-        { w: "TAND", e: "🦷", h: "Dem har du i munden" }, { w: "NÆSE", e: "👃", h: "Den dufter med den" },
-        { w: "HÅND", e: "✋", h: "Den kan du vinke med" }, { w: "STOL", e: "🪑", h: "Man sidder på den" },
-        { w: "SENG", e: "🛏️", h: "Man sover i den" }, { w: "MÆLK", e: "🥛", h: "Hvid drik fra koen" },
-        { w: "BRØD", e: "🍞", h: "Man smører pålæg på" }, { w: "TOMAT", e: "🍅", h: "Rød og rund i salaten" },
-        { w: "UGLE", e: "🦉", h: "Den sover om dagen" }, { w: "GRÆS", e: "🌱", h: "Det gror på plænen" },
-        { w: "REGN", e: "🌧️", h: "Vand der falder fra skyen" }, { w: "SKOV", e: "🌲", h: "Der vokser mange træer" },
-        { w: "CYKEL", e: "🚲", h: "Den har to hjul og pedaler" }, { w: "KANIN", e: "🐰", h: "Den hopper og gnaver gulerødder" },
-        { w: "PANDA", e: "🐼", h: "Sort-hvid bjørn fra Kina" }, { w: "TIGER", e: "🐯", h: "En stor striket kat" },
-        { w: "BJØRN", e: "🐻", h: "Den elsker honning" }, { w: "ZEBRA", e: "🦓", h: "Den har striber" },
-        { w: "GIRAF", e: "🦒", h: "Den har en meget lang hals" }, { w: "KAMEL", e: "🐪", h: "Den har pukler i ørkenen" },
-        { w: "SVANE", e: "🦢", h: "Hvid fugl på søen" }, { w: "KLOVN", e: "🤡", h: "Den er sjov i cirkus" },
-        { w: "KAFFE", e: "☕", h: "Voksne drikker det om morgenen" }, { w: "GAVE", e: "🎁", h: "Den pakker man ind" },
-        { w: "MAJS", e: "🌽", h: "Gul kolbe fra marken" }, { w: "DRENG", e: "👦", h: "Han er et barn" },
-        { w: "DRAGE", e: "🐉", h: "Den kan sprutte ild" },
-        { w: "CIRKUS", e: "🎪", h: "Der er artister og telte" }, { w: "BALLON", e: "🎈", h: "Den flyver op i luften" },
-        { w: "PARAPLY", e: "☂️", h: "Den holder dig tør i regn" }, { w: "REGNBUE", e: "🌈", h: "Farver på himlen efter regn" },
-        { w: "ANANAS", e: "🍍", h: "Tropisk frugt med krone" }, { w: "GUITAR", e: "🎸", h: "Man spiller musik på den" },
-        { w: "TROMME", e: "🥁", h: "Man slår rytmer på den" }, { w: "STRAND", e: "🏖️", h: "Sand og hav om sommeren" },
-        { w: "ENHJØRNING", e: "🦄", h: "En hest med et horn" }, { w: "KOKOSNØD", e: "🥥", h: "Brun nød fra palmen" },
-        { w: "MARIHØNE", e: "🐞", h: "Lille rød bille med prikker" }, { w: "PINDSVIN", e: "🦔", h: "Den har pigge på ryggen" }
-      ];
+      // Version 8 – kuraterede ordlister: billede, ord og hint skal matche.
+      // Lange ord har manuelle stavelsesopdelinger (syl), så hintet er pædagogisk rigtigt.
+      var WORD_LISTS = {
+        let: [
+          { w: "BI", e: "🐝", h: "Den laver honning" },
+          { w: "KO", e: "🐄", h: "Den siger muuh" },
+          { w: "ÆG", e: "🥚", h: "Det kommer fra en høne" },
+          { w: "KAT", e: "🐱", h: "Den siger miau" },
+          { w: "SOL", e: "☀️", h: "Den skinner om sommeren" },
+          { w: "HUS", e: "🏠", h: "Man bor i det" },
+          { w: "BIL", e: "🚗", h: "Den kører på vejen" },
+          { w: "TRÆ", e: "🌳", h: "Det har blade og grene" },
+          { w: "BOG", e: "📖", h: "Man kan læse i den" },
+          { w: "MUS", e: "🐭", h: "Den er lille og grå" },
+          { w: "HAT", e: "🎩", h: "Den har man på hovedet" },
+          { w: "SNE", e: "❄️", h: "Hvid og kold om vinteren" },
+          { w: "TOG", e: "🚂", h: "Den kører på skinner" },
+          { w: "BUS", e: "🚌", h: "Den kører på gaden" },
+          { w: "FLY", e: "✈️", h: "Den flyver højt oppe" },
+          { w: "BÅD", e: "⛵", h: "Den sejler på vandet" },
+          { w: "ABE", e: "🐒", h: "Den klatrer i træer" },
+          { w: "ØRN", e: "🦅", h: "Den er en stor rovfugl" },
+          { w: "FRØ", e: "🐸", h: "Den kan hoppe og kvekke" }
+        ],
+        mellem: [
+          { w: "HUND", e: "🐶", h: "Den siger vov" },
+          { w: "FISK", e: "🐟", h: "Den kan svømme" },
+          { w: "FUGL", e: "🐦", h: "Den kan flyve" },
+          { w: "HEST", e: "🐴", h: "Man kan ride på den" },
+          { w: "KAGE", e: "🍰", h: "Den er lækker at spise" },
+          { w: "ÆBLE", e: "🍎", h: "En frugt, ofte rød eller grøn" },
+          { w: "MÅNE", e: "🌙", h: "Den lyser om natten" },
+          { w: "REGN", e: "🌧️", h: "Vand der falder fra skyen" },
+          { w: "STOL", e: "🪑", h: "Man sidder på den" },
+          { w: "SENG", e: "🛏️", h: "Man sover i den" },
+          { w: "MÆLK", e: "🥛", h: "Hvid drik fra koen" },
+          { w: "BRØD", e: "🍞", h: "Man smører pålæg på" },
+          { w: "TAND", e: "🦷", h: "Man børster den" },
+          { w: "NÆSE", e: "👃", h: "Den dufter med den" },
+          { w: "PIGE", e: "👧", h: "Hun er et barn" },
+          { w: "LØVE", e: "🦁", h: "Den brøler i junglen" },
+          { w: "UGLE", e: "🦉", h: "Den sover om dagen" },
+          { w: "GRIS", e: "🐷", h: "Den siger øf øf" },
+          { w: "SKOLE", e: "🏫", h: "Der går man i klasse" },
+          { w: "BANAN", e: "🍌", h: "En lang gul frugt" },
+          { w: "NØGLE", e: "🔑", h: "Den låser en dør op" },
+          { w: "GAVE", e: "🎁", h: "Den pakker man ind" },
+          { w: "MAJS", e: "🌽", h: "Gul kolbe fra marken" },
+          { w: "DRAGE", e: "🐉", h: "Den kan sprutte ild" },
+          { w: "TIGER", e: "🐯", h: "En stor striket kat" },
+          { w: "BJØRN", e: "🐻", h: "Den elsker honning" },
+          { w: "ZEBRA", e: "🦓", h: "Den har striber" },
+          { w: "SVANE", e: "🦢", h: "Hvid fugl på søen" },
+          { w: "KLOVN", e: "🤡", h: "Den er sjov i cirkus" },
+          { w: "KAFFE", e: "☕", h: "Voksne drikker det om morgenen" },
+          { w: "DRENG", e: "👦", h: "Han er et barn" },
+          { w: "CYKEL", e: "🚲", h: "Den har to hjul og pedaler" },
+          { w: "KANIN", e: "🐰", h: "Den hopper og gnaver gulerødder" }
+        ],
+        svaer: [
+          { w: "BLOMST", e: "🌷", h: "Den dufter godt", syl: ["BLOMST"] },
+          { w: "STJERNE", e: "⭐", h: "Den twinkler på himlen", syl: ["STJER", "NE"] },
+          { w: "ELEFANT", e: "🐘", h: "Den har en lang snabel", syl: ["E", "LE", "FANT"] },
+          { w: "PINGVIN", e: "🐧", h: "Den kan ikke flyve, men svømme", syl: ["PING", "VIN"] },
+          { w: "KROKODILLE", e: "🐊", h: "Den har skarpe tænder", syl: ["KRO", "KO", "DIL", "LE"] },
+          { w: "SKILDPADDE", e: "🐢", h: "Den har et hus på ryggen", syl: ["SKILD", "PAD", "DE"] },
+          { w: "SOMMERFUGL", e: "🦋", h: "Den har farvede vinger", syl: ["SOM", "MER", "FUGL"] },
+          { w: "PARAPLY", e: "☂️", h: "Den holder dig tør i regn", syl: ["PA", "RA", "PLY"] },
+          { w: "REGNBUE", e: "🌈", h: "Farver på himlen efter regn", syl: ["REGN", "BUE"] },
+          { w: "ANANAS", e: "🍍", h: "Tropisk frugt med krone", syl: ["A", "NA", "NAS"] },
+          { w: "GUITAR", e: "🎸", h: "Man spiller musik på den", syl: ["GUI", "TAR"] },
+          { w: "TROMME", e: "🥁", h: "Man slår rytmer på den", syl: ["TROM", "ME"] },
+          { w: "STRAND", e: "🏖️", h: "Sand og hav om sommeren", syl: ["STRAND"] },
+          { w: "KOKOSNØD", e: "🥥", h: "Brun nød fra palmen", syl: ["KO", "KOS", "NØD"] },
+          { w: "MARIHØNE", e: "🐞", h: "Lille rød bille med prikker", syl: ["MA", "RI", "HØ", "NE"] },
+          { w: "PINDSVIN", e: "🦔", h: "Den har pigge på ryggen", syl: ["PIND", "SVIN"] },
+          { w: "CIRKUS", e: "🎪", h: "Der er artister og telte", syl: ["CIR", "KUS"] },
+          { w: "BALLON", e: "🎈", h: "Den flyver op i luften", syl: ["BAL", "LON"] },
+          { w: "JORDBÆR", e: "🍓", h: "En lille rød bær", syl: ["JORD", "BÆR"] }
+        ]
+      };
+      // Bevar WORDS som samlet liste til ældre kode og statistik.
+      var WORDS = [].concat(WORD_LISTS.let, WORD_LISTS.mellem, WORD_LISTS.svaer);
       var DIFFS = {
         let: { label: "Let", desc: "2–3 bogstaver", min: 2, max: 3 },
         mellem: { label: "Mellem", desc: "4–5 bogstaver", min: 4, max: 5 },
         svaer: { label: "Svær", desc: "6+ bogstaver", min: 6, max: 99 }
       };
+      // Hvert dyr har en unik lille opgave på 3 rigtige forsøg, før næste ven låses op.
+      var CHANNEL_TASKS = 3;
       var difficulty = localStorage.getItem("lvsv_diff") || "let";
       var score = parseInt(localStorage.getItem("lvsv_score") || "0", 10);
       var stars = parseInt(localStorage.getItem("lvsv_stars") || "0", 10);
@@ -568,14 +643,39 @@
         if (!profiles[profileName]) {
           profiles[profileName] = {
             diff: difficulty, score: score, stars: stars, animals: animals,
-            journey: journeySteps, useLower: useLower, muted: muted, stats: stats
+            journey: journeySteps, useLower: useLower, muted: muted, stats: stats,
+            onboarded: true, journeyVersion: 7
           };
         }
       }
+      // Version 8: konvertér gammel fremgang (10 opgaver pr. ven) til 3 opgaver pr. ven.
+      Object.keys(profiles).forEach(function (n) {
+        var p = profiles[n];
+        if (typeof p.onboarded === "undefined") p.onboarded = true; // eksisterende spillere kender spillet
+        if (p.journeyVersion !== 8) {
+          var oldSteps = p.journey || 0;
+          var oldChapter = Math.floor(oldSteps / 10);
+          var oldWithin = oldSteps % 10;
+          p.journey = oldChapter * CHANNEL_TASKS + Math.min(CHANNEL_TASKS - 1, Math.floor(oldWithin / 3));
+          p.journeyVersion = 8;
+        }
+        p.stats = p.stats || {};
+        p.stats.words = p.stats.words || {};
+        p.stats.letters = p.stats.letters || {};
+        p.stats.read = p.stats.read || {};
+        p.stats.listen = p.stats.listen || {};
+        p.stats.attempts = p.stats.attempts || p.animals || 0;
+        p.stats.correct = p.stats.correct || p.animals || 0;
+        p.stats.history = p.stats.history || [];
+      });
+      var onboarded = !!profiles[profileName].onboarded;
+      if (profiles[profileName]) applyProfile(profiles[profileName]);
+      persistProfiles(); // gem konverteret fremgang og nye profelfelter med det samme
       function snapshotProfile() {
         return {
           diff: difficulty, score: score, stars: stars, animals: animals,
-          journey: journeySteps, useLower: useLower, muted: muted, stats: stats
+          journey: journeySteps, journeyVersion: 8, useLower: useLower, muted: muted,
+          stats: stats, onboarded: onboarded
         };
       }
       function applyProfile(p) {
@@ -586,11 +686,15 @@
         journeySteps = p.journey || 0;
         useLower = !!p.useLower;
         muted = !!p.muted;
+        onboarded = !!p.onboarded;
         stats = p.stats || {};
         stats.words = stats.words || {};
         stats.letters = stats.letters || {};
         stats.read = stats.read || {};
         stats.listen = stats.listen || {};
+        stats.attempts = stats.attempts || animals;
+        stats.correct = stats.correct || animals;
+        stats.history = stats.history || [];
       }
       function persistProfiles() {
         profiles[profileName] = snapshotProfile();
@@ -605,6 +709,7 @@
         combo = 0;
         save();
         refreshMenu();
+        maybeOnboarding();
       }
       function onProfileSelect(v) { if (v && v !== profileName) switchTo(v); }
       function newProfile() {
@@ -613,14 +718,16 @@
         if (profiles[name]) { switchTo(name); return; }
         profiles[name] = {
           diff: "let", score: 0, stars: 0, animals: 0,
-          journey: 0, useLower: useLower, muted: muted,
-          stats: { words: {}, letters: {}, read: {}, listen: {} }
+          journey: 0, journeyVersion: 8, useLower: useLower, muted: muted,
+          stats: { words: {}, letters: {}, read: {}, listen: {}, attempts: 0, correct: 0, history: [] },
+          onboarded: false
         };
         switchTo(name);
-        speak("Velkommen, " + name + "! Vælg et spil, og kom med ud i skoven.");
       }
 
       var wrongSame = 0;
+      var taskErrors = 0;
+      var session = null; // { mode, startScore, errors, words, skipped }
       var total = 8, solvedS = 0, solvedR = 0, solvedL = 0;
       var activeWords = [], item = null, built = [], tiles = [], done = false;
       var readCorrect = null, listenCorrect = null, listenOptions = [], listenWrong = 0;
@@ -670,8 +777,7 @@
         return cand.slice(0, 2);
       }
       function wordsFor(d) {
-        var min = DIFFS[d].min, max = DIFFS[d].max;
-        return WORDS.filter(function (x) { return x.w.length >= min && x.w.length <= max; });
+        return (WORD_LISTS[d] || []).slice();
       }
       function shuffle(a) {
         a = a.slice();
@@ -728,14 +834,14 @@
       // kan talesyntesen ikke udtale alene uden en vokal – tidligere stavelser
       // som "ba"/"ga" var misvisende, fordi barnet hørte en hel stavelse.
       var SOUND_INFO = {
-        A: { s: "a", w: "kat" },   B: { s: "b", w: "bold" },   D: { s: "d", w: "dreng" },
+        A: { s: "a", w: "kat" },   B: { s: "b", w: "bil" },   D: { s: "d", w: "dreng" },
         E: { s: "e", w: "seng" },  F: { s: "f", w: "fisk" },   G: { s: "g", w: "gave" },
         H: { s: "h", w: "hus" },   I: { s: "i", w: "fisk" },   J: { s: "j", w: "jordbær" },
         K: { s: "k", w: "kat" },   L: { s: "l", w: "løve" },   M: { s: "m", w: "måne" },
         N: { s: "n", w: "nøgle" }, O: { s: "o", w: "tog" },    P: { s: "p", w: "pingvin" },
         R: { s: "r", w: "regn" },  S: { s: "s", w: "sol" },    T: { s: "t", w: "tog" },
         U: { s: "u", w: "hund" },  V: { s: "v", w: "vand" },   Y: { s: "y", w: "cykel" },
-        Æ: { s: "æ", w: "æg" },    Ø: { s: "ø", w: "øre" },    Å: { s: "å", w: "båd" }
+        Æ: { s: "æ", w: "æg" },    Ø: { s: "ø", w: "ørn" },    Å: { s: "å", w: "båd" }
       };
       function playLetterSound(letter, withWord) {
         var L = String(letter || "").toUpperCase();
@@ -787,29 +893,43 @@
       }
       function $(id) { return document.getElementById(id); }
       function show(screen) {
-        ["menu", "spell", "read", "listen", "world"].forEach(function (s) { $(s).classList.add("hidden"); });
+        ["menu", "onboard", "spell", "read", "listen", "result", "world"].forEach(function (s) { $(s).classList.add("hidden"); });
         $(screen).classList.remove("hidden");
       }
+      function maybeOnboarding() {
+        if (onboarded) return;
+        show("onboard");
+        setTimeout(function () {
+          speak("Velkommen til skoven! Tryk et sted i skoven for at gå. Gå hen til en ven med et udråbstegn, og vælg en opgave.");
+        }, 500);
+      }
+      function finishOnboarding() {
+        onboarded = true;
+        persistProfiles();
+        save();
+        openWorld();
+        speak("Tryk på skoven for at gå hen til en ven. Vælg derefter Stav, Læs eller Lyt.");
+      }
       var journeyMilestones = [
-        { at: 10, icon: "🐿️", name: "Egernet" },
-        { at: 20, icon: "🦉", name: "Uglen" },
-        { at: 30, icon: "🦊", name: "Ræven" },
-        { at: 40, icon: "🦌", name: "Rådyret" },
-        { at: 50, icon: "🐻", name: "Bjørnen" },
-        { at: 60, icon: "🦔", name: "Pindsvinet" },
-        { at: 70, icon: "🌟", name: "Skovmesteren" }
+        { at: 3, icon: "🐿️", name: "Egernet" },
+        { at: 6, icon: "🦉", name: "Uglen" },
+        { at: 9, icon: "🦊", name: "Ræven" },
+        { at: 12, icon: "🦌", name: "Rådyret" },
+        { at: 15, icon: "🐻", name: "Bjørnen" },
+        { at: 18, icon: "🦔", name: "Pindsvinet" },
+        { at: 21, icon: "🦋", name: "Skovfesten" }
       ];
       function journeyInfo() {
         var next = journeyMilestones.find(function (m) { return journeySteps < m.at; });
         var previous = next ? (journeyMilestones[journeyMilestones.indexOf(next) - 1] || { at: 0 }) : journeyMilestones[journeyMilestones.length - 1];
         var segmentStart = previous.at;
-        var segmentEnd = next ? next.at : previous.at + 10;
-        return { next: next, start: segmentStart, end: segmentEnd, progress: Math.max(0, Math.min(10, journeySteps - segmentStart)) };
+        var segmentEnd = next ? next.at : previous.at + CHANNEL_TASKS;
+        return { next: next, start: segmentStart, end: segmentEnd, progress: Math.max(0, Math.min(CHANNEL_TASKS, journeySteps - segmentStart)) };
       }
       function renderJourney() {
         var info = journeyInfo();
         var dots = "";
-        for (var i = 0; i < 10; i++) dots += '<span class="journey-dot' + (i < info.progress ? ' done' : '') + '"></span>';
+        for (var i = 0; i < CHANNEL_TASKS; i++) dots += '<span class="journey-dot' + (i < info.progress ? ' done' : '') + '"></span>';
         var target = info.next ? info.next.icon + " " + info.next.name : "🏅 Skovlegende";
         $("journeyBox").innerHTML =
           '<div class="journey-head"><span>🌳 Dit skoveventyr</span><span>' + journeySteps + ' opgaver</span></div>' +
@@ -827,13 +947,34 @@
         speak(t);
       }
       var forestChapters = [
-        { at: 0, friend: "🐿️", name: "Egernets nøddekurv", intro: "Egernet har tabt sine nødder. Hjælp med at finde dem!" },
-        { at: 10, friend: "🦉", name: "Uglens nattepost", intro: "Uglen skal sende breve ud i skoven. Hjælp den med ordene!" },
-        { at: 20, friend: "🦊", name: "Rævens hemmelige sti", intro: "Ræven har glemt vejen. Løs opgaverne, så finder I stien!" },
-        { at: 30, friend: "🦌", name: "Rådyrets blomstereng", intro: "Rådyret vil plante en blomstereng. Hjælp med at samle frø!" },
-        { at: 40, friend: "🐻", name: "Bjørnens fest", intro: "Bjørnen gør klar til skovfest. Der mangler hjælp fra en læseven!" },
-        { at: 50, friend: "🦔", name: "Pindsvinets lanterner", intro: "Pindsvinet skal tænde lanterner langs skovstien!" },
-        { at: 60, friend: "🦋", name: "Den store skovfest", intro: "Alle skovens venner er samlet. Hjælp med de sidste forberedelser!" }
+        { at: 0, friend: "🐿️", name: "Egernets nøddekurv", color: "#f7ca55", reward: "🌰",
+          angle: "Stav ordene", talk: "Find mine nødder!",
+          intro: "Egernet har tabt tre nødder. Stav ordene, så kan den finde dem igen!",
+          doneText: "Nødderne er fundet! Egernet giver dig en skovskat. 💚" },
+        { at: 3, friend: "🦉", name: "Uglens nattepost", color: "#a78bfa", reward: "✉️",
+          angle: "Læs ordene", talk: "Brevene venter!",
+          intro: "Uglen skal sende breve ud i skoven. Find ordene, der passer til billederne!",
+          doneText: "Brevene er afsendt! Uglens natterute er sikker. ✉️" },
+        { at: 6, friend: "🦊", name: "Rævens hemmelige sti", color: "#fb923c", reward: "🗺️",
+          angle: "Lyt efter lyde", talk: "Hvor er stien?",
+          intro: "Ræven har glemt vejen. Lyt efter bogstavlydene, så finder I stien!",
+          doneText: "Stien er fundet! Ræven viser dig den hemmelige genvej. 🗺️" },
+        { at: 9, friend: "🦌", name: "Rådyrets blomstereng", color: "#f472b6", reward: "🌷",
+          angle: "Læs og plant", talk: "Plant blomster!",
+          intro: "Rådyret vil plante en blomstereng. Læs ordene på frøpakkerne!",
+          doneText: "Engen blomstrer! Rådyret takker med en buket. 🌷" },
+        { at: 12, friend: "🐻", name: "Bjørnens fest", color: "#fbbf24", reward: "🍰",
+          angle: "Stav til festen", talk: "Kage til alle!",
+          intro: "Bjørnen bager kage til skovfesten. Stav ingredienserne, så der bliver nok!",
+          doneText: "Kagen er bagt! Bjørnen deler den med hele skoven. 🍰" },
+        { at: 15, friend: "🦔", name: "Pindsvinets lanterner", color: "#fde047", reward: "🏮",
+          angle: "Lyt og tænd", talk: "Lys på stien!",
+          intro: "Pindsvinet skal tænde lanterner langs stien. Lyt efter lydene!",
+          doneText: "Lanternerne lyser! Pindsvinet viser dig vejen hjem. 🏮" },
+        { at: 18, friend: "🦋", name: "Den store skovfest", color: "#38bdf8", reward: "🎉",
+          angle: "Alle færdigheder", talk: "Skovfesten starter!",
+          intro: "Alle skovens venner er samlet. Hjælp med de sidste forberedelser!",
+          doneText: "Skovfesten kan begynde! Alle venner jubler. 🎉" }
       ];
       function currentChapter() {
         var chapter = forestChapters[0];
@@ -841,34 +982,43 @@
         return chapter;
       }
       var currentTaskText = "";
+      var currentQuestChapter = null;
       function updateQuest(mode, target) {
         var chapter = currentChapter();
+        currentQuestChapter = chapter;
         var id = mode === "spell" ? "questS" : mode === "read" ? "questR" : "questL";
         var el = $(id);
         if (!el) return;
         var task = mode === "spell"
-          ? "Stav ordet " + target + " for at hjælpe din skovven."
+          ? "Stav ordet " + target + "."
           : mode === "read"
             ? "Find ordet, der passer til billedet."
             : "Lyt efter lyden og find det rigtige bogstav.";
-        currentTaskText = task;
+        currentTaskText = chapter.angle + ": " + task;
         el.classList.remove("complete");
         el.innerHTML =
           '<div class="quest-face">' + chapter.friend + '</div>' +
           '<div class="quest-copy"><div class="quest-title">' + chapter.name + '</div>' +
-          '<div class="quest-line">' + task + '</div>' +
-          '<span class="quest-tag">🌿 ' + (journeySteps % 10) + ' af 10 små skridt til næste skovven</span>' +
+          '<div class="quest-line">' + task + ' <b>' + chapter.angle + '</b></div>' +
+          '<span class="quest-tag">🌿 ' + (journeySteps % CHANNEL_TASKS) + ' af ' + CHANNEL_TASKS + ' små skridt til næste skovven</span>' +
           ' <button class="btn" style="min-height:30px;font-size:12px;padding:3px 10px;margin-top:4px" onclick="speak(currentTaskText)">🔊 Hør opgaven</button></div>';
       }
       function completeQuest(mode) {
         var id = mode === "spell" ? "questS" : mode === "read" ? "questR" : "questL";
         var el = $(id);
         if (!el) return;
+        var chapter = currentQuestChapter || currentChapter();
+        var doneCount = journeySteps % CHANNEL_TASKS;
         el.classList.add("complete");
         var copy = el.querySelector(".quest-line");
-        if (copy) copy.textContent = "Hurra! I klarede det sammen! 🌟";
         var tag = el.querySelector(".quest-tag");
-        if (tag) tag.innerHTML = '🍃 <span class="forest-reward">En skovskat er fundet!</span>';
+        if (doneCount === 0) {
+          if (copy) copy.textContent = chapter.doneText;
+          if (tag) tag.innerHTML = chapter.reward + ' <span class="forest-reward">Din ven er hjulpet!</span>';
+        } else {
+          if (copy) copy.textContent = "Et skridt videre! " + doneCount + " af " + CHANNEL_TASKS + " små skridt.";
+          if (tag) tag.innerHTML = '🌿 ' + doneCount + ' af ' + CHANNEL_TASKS + ' – næste skridt tæller også!';
+        }
       }
 
       /* Version 6b – oplevet 2D-skov set ovenfra: styr figuren hen til vennen */
@@ -939,7 +1089,7 @@
       var cam = { x: 0, y: 0 };
       var camInit = false;
       function forestFriendIdx() {
-        return Math.min(forestChapters.length - 1, Math.floor(journeySteps / 10));
+        return Math.min(forestChapters.length - 1, Math.floor(journeySteps / CHANNEL_TASKS));
       }
       function setMove(x, y) { moveDir.x = x; moveDir.y = y; if (x || y) walkTarget = null; }
       function bindDpad() {
@@ -987,8 +1137,8 @@
         var state = nearFriend < idx ? "done" : nearFriend === idx ? "active" : "locked";
         var html = '<div class="quest-face">' + (state === "locked" ? "🌲" : c.friend) + '</div>' +
           '<div class="quest-copy"><div class="quest-title">' + c.name + '</div><div class="quest-line">';
-        if (state === "active") html += c.intro;
-        else if (state === "done") html += "Tak for hjælpen! Du har allerede hjulpet mig. 💚";
+        if (state === "active") html += c.intro + ' <b>' + c.angle + ' – ' + CHANNEL_TASKS + ' små skridt.</b>';
+        else if (state === "done") html += c.doneText;
         else html += "Denne ven venter længere fremme i skoven. 🔒";
         html += '</div>';
         if (state === "active") {
@@ -1154,14 +1304,20 @@
           shadow(s.x, s.y + 20, 26, 9);
           ctx.save();
           if (i > idx) ctx.filter = "grayscale(1) opacity(.55)";
+          // Hver ven har sin egen farvetone og en rolig idle-bevægelse.
+          var idle = Math.sin(time / 420 + i * 1.7) * 3;
+          ctx.fillStyle = c.color + "33";
+          ctx.beginPath(); ctx.ellipse(s.x, s.y + 24, 54, 25, 0, 0, 6.284); ctx.fill();
           if (i === idx) {
             var pulse = 0.5 + Math.sin(time / 300) * 0.5;
-            ctx.strokeStyle = "rgba(247,202,85," + (0.35 + pulse * 0.4).toFixed(3) + ")";
+            ctx.strokeStyle = c.color;
+            ctx.globalAlpha = 0.35 + pulse * 0.4;
             ctx.lineWidth = 5;
-            ctx.beginPath(); ctx.arc(s.x, s.y - 4, 34 + pulse * 5, 0, 6.284); ctx.stroke();
+            ctx.beginPath(); ctx.arc(s.x, s.y - 4 + idle, 34 + pulse * 5, 0, 6.284); ctx.stroke();
+            ctx.globalAlpha = 1;
           }
           ctx.font = "48px serif";
-          ctx.fillText(c.friend, s.x, s.y + 16);
+          ctx.fillText(c.friend, s.x, s.y + 16 + idle);
           ctx.filter = "none";
           // navneskilt
           ctx.fillStyle = "rgba(255,255,255,.88)";
@@ -1173,11 +1329,28 @@
           ctx.fillStyle = "#2f5546";
           ctx.font = "bold 13px sans-serif";
           ctx.fillText(c.name, s.x, ny + 15);
-          if (i < idx) ctx.fillText("✅", s.x + 26, s.y - 18);
+          if (i < idx) {
+            ctx.font = "24px serif";
+            ctx.fillText(c.reward, s.x + 30, s.y - 18 + idle); // synlig belønning efter hjælp
+            ctx.fillText("✅", s.x + 26, s.y - 42 + idle);
+          }
           if (i === idx) {
             var bob = Math.sin(time / 220) * 6;
             ctx.font = "30px serif";
             ctx.fillText("❗", s.x + 28, s.y - 26 + bob);
+            // Taleboble: barnet kan se, hvem der taler, og hvad vennen har brug for.
+            if (nearFriend === i) {
+              ctx.font = "bold 14px sans-serif";
+              var talk = c.talk;
+              var talkW = ctx.measureText(talk).width + 20;
+              ctx.fillStyle = "rgba(255,255,255,.95)";
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(s.x - talkW / 2, s.y - 86 + idle, talkW, 28, 12);
+              else ctx.fillRect(s.x - talkW / 2, s.y - 86 + idle, talkW, 28);
+              ctx.fill();
+              ctx.fillStyle = "#2f5546";
+              ctx.fillText(talk, s.x, s.y - 67 + idle);
+            }
           }
           ctx.restore();
         });
@@ -1298,9 +1471,135 @@
         document.body.appendChild(box);
         setTimeout(function () { box.remove(); }, 2100);
       }
+      function startSession(mode) {
+        session = { mode: mode, startScore: score, errors: 0, words: [], skipped: 0 };
+        taskErrors = 0;
+      }
+      function currentTaskLabel() {
+        if (!session) return "";
+        if (session.mode === "spell" && item) return item.w;
+        if (session.mode === "read" && readCorrect) return readCorrect.w;
+        if (session.mode === "listen" && listenCorrect) return listenCorrect;
+        return "";
+      }
+      function skipButtonId(mode) { return mode === "spell" ? "skipSpell" : mode === "read" ? "skipRead" : "skipListen"; }
+      function showSkipButton(mode) { var b = $(skipButtonId(mode)); if (b) b.classList.remove("hidden"); }
+      function hideSkipButton(mode) { var b = $(skipButtonId(mode)); if (b) b.classList.add("hidden"); }
+      function registerTaskError(mode) {
+        taskErrors++;
+        if (session) session.errors++;
+        if (mode === "spell" && taskErrors >= 2 && item) {
+          $("hintBox").textContent = item.h + (item.syl && item.syl.length > 1 ? " Stavelser: " + item.syl.join(" – ") : "");
+        }
+        if (mode === "read" && taskErrors === 2 && readCorrect) {
+          $("readMsg").textContent = "Tip: " + readCorrect.h;
+          speak(readCorrect.h);
+        }
+        if (taskErrors >= 3) showSkipButton(mode);
+      }
+      function clearNextButtons() {
+        ["spell", "read", "listen"].forEach(function (m) { var b = $("next-" + m); if (b) b.remove(); });
+        var old = $("nextWordBtn"); if (old) old.remove();
+      }
+      function resetTaskUi(mode) {
+        taskErrors = 0;
+        hideSkipButton(mode);
+        clearNextButtons();
+      }
+      function offerNext(mode) {
+        var container = mode === "spell" ? document.querySelector("#spell .smalltools") : mode === "read" ? $("opts") : $("listenChoices");
+        if (!container) return;
+        var old = $("next-" + mode); if (old) old.remove();
+        var solved = mode === "spell" ? solvedS : mode === "read" ? solvedR : solvedL;
+        var next = document.createElement("button");
+        next.id = "next-" + mode;
+        next.className = "btn green";
+        next.style.cssText = (mode === "listen" ? "grid-column:1/-1;" : "") + "background:#10b981;color:#fff;font-size:18px;padding:14px";
+        next.textContent = solved >= total ? "Se dit resultat 🏆" : "Næste →";
+        next.onclick = function () {
+          if (solved >= total) completeSession();
+          else if (mode === "spell") nextWord();
+          else if (mode === "read") newReadRound();
+          else newListenRound();
+        };
+        container.appendChild(next);
+      }
+      function skipCurrentTask() {
+        if (!session) return;
+        var mode = session.mode;
+        session.skipped++;
+        stats.attempts = (stats.attempts || 0) + 1;
+        taskErrors = 0;
+        if (mode === "spell") {
+          if (done) return;
+          done = true;
+          built = item.w.split("");
+          solvedS++;
+          renderSpell();
+          $("spellMsg").className = "msg wrong";
+          $("spellMsg").textContent = "Ordet var " + cs(item.w) + ". Vi springer videre – næste gang går det måske bedre!";
+          speak("Ordet er " + item.w.toLowerCase() + ". Vi springer videre.");
+        } else if (mode === "read") {
+          solvedR++;
+          var o = $("opts");
+          Array.prototype.forEach.call(o.children, function (c) {
+            c.disabled = true;
+            if (c.textContent === cs(readCorrect.w)) { c.style.background = "#34d399"; c.style.color = "#fff"; }
+          });
+          $("readMsg").className = "msg wrong";
+          $("readMsg").textContent = "Det rigtige ord var " + cs(readCorrect.w) + ".";
+          speak("Det rigtige ord var " + readCorrect.w.toLowerCase() + ".");
+        } else {
+          solvedL++;
+          Array.prototype.forEach.call($("listenChoices").children, function (c) {
+            c.disabled = true;
+            if (c.textContent === cs(listenCorrect)) { c.style.background = "#34d399"; c.style.color = "#fff"; }
+          });
+          $("listenMsg").className = "msg wrong";
+          $("listenMsg").textContent = "Det rigtige bogstav var " + cs(listenCorrect) + ".";
+          speak("Det rigtige bogstav var " + listenCorrect + ".");
+        }
+        hideSkipButton(mode);
+        save();
+        var solved = mode === "spell" ? solvedS : mode === "read" ? solvedR : solvedL;
+        $(mode === "spell" ? "progressS" : mode === "read" ? "progressR" : "progressL").style.width = (solved / total * 100) + "%";
+        offerNext(mode);
+      }
+      function showResults() {
+        var mode = session ? session.mode : "spell";
+        var gained = session ? Math.max(0, score - session.startScore) : 0;
+        var errors = session ? session.errors : 0;
+        var skipped = session ? session.skipped : 0;
+        var words = session ? session.words : [];
+        var labels = { spell: "Stave-eventyret", read: "Læse-eventyret", listen: "Lytte-eventyret" };
+        $("resultTitle").textContent = "Flottet, " + profileName + "!";
+        $("resultSubtitle").textContent = labels[mode] + " er gennemført!";
+        $("resultEmoji").textContent = errors <= 2 ? "🌟" : "🌳";
+        $("resultBadges").innerHTML =
+          '<span class="s1">⭐ +' + gained + ' point</span>' +
+          '<span class="s2">✅ ' + words.length + ' rigtige</span>' +
+          '<span>❌ ' + errors + ' fejl</span>' +
+          (skipped ? '<span>⏭️ ' + skipped + ' sprunget over</span>' : "");
+        $("resultWords").textContent = words.length ? "Ord og bogstaver: " + words.join(", ") : "";
+        $("resultStars").textContent = stars;
+        if (stats.history) {
+          stats.history.push({ date: new Date().toISOString().slice(0, 10), mode: mode, correct: words.length, errors: errors, skipped: skipped, points: gained });
+          if (stats.history.length > 20) stats.history = stats.history.slice(-20);
+        }
+        save();
+        show("result");
+        speak("Flottet! Du har gennemført " + labels[mode] + ". " + gained + " point og " + errors + " fejl.");
+      }
+
       function registerCorrect() {
         animals++;
         journeySteps++;
+        stats.attempts = (stats.attempts || 0) + 1;
+        stats.correct = (stats.correct || 0) + 1;
+        if (session) {
+          var label = currentTaskLabel();
+          if (label) session.words.push(label);
+        }
         combo++;
         score += 10;
         var bonus = combo > 0 && combo % 3 === 0 ? 5 : 0;
@@ -1321,7 +1620,7 @@
       }
       function resetLearningStats() {
         if (!window.confirm("Vil du nulstille fejlstatistikken? Point, medaljer og skovstien bliver bevaret.")) return;
-        stats = { words: {}, letters: {}, read: {}, listen: {} };
+        stats = { words: {}, letters: {}, read: {}, listen: {}, attempts: 0, correct: 0, history: [] };
         save();
         refreshMenu();
         window.alert("Fejlstatistikken er nulstillet. Point og skovsti er bevaret.");
@@ -1333,6 +1632,9 @@
         animals = 0;
         journeySteps = 0;
         combo = 0;
+        stats.attempts = 0;
+        stats.correct = 0;
+        stats.history = [];
         save();
         refreshMenu();
         window.alert("Point, medaljer og skovsti er nulstillet. Fejlstatistikken er bevaret.");
@@ -1367,7 +1669,20 @@
         });
         var ap = $("adultPanel");
         var wTop = topEntries(stats.words, 5), lTop = topEntries(stats.letters, 5), aTop = topEntries(stats.listen, 5);
-        var html = "<h2>Til voksne – statistik 👀</h2><p>Opgaver løst: <b>" + animals + "</b> · Point: <b>" + score + "</b> · Skovsti: <b>" + journeySteps + "</b></p>";
+        var attempts = stats.attempts || 0, correct = stats.correct || 0;
+        var rate = attempts ? Math.round(correct / attempts * 100) : 0;
+        var html = "<h2>Til voksne – " + profileName + " 👀</h2>" +
+          "<p>Opgaver løst: <b>" + animals + "</b> · Point: <b>" + score + "</b> · Skovsti: <b>" + journeySteps + "</b></p>" +
+          "<p>Succesrate: <b>" + rate + "%</b> (" + correct + " rigtige af " + attempts + " forsøg)</p>";
+        var history = stats.history || [];
+        if (history.length) {
+          html += "<p><b>Sidste sessioner:</b></p><ul>";
+          history.slice(-5).reverse().forEach(function (h) {
+            var modeLabel = h.mode === "spell" ? "Stav" : h.mode === "read" ? "Læs" : "Lyt";
+            html += "<li>" + h.date + " – " + modeLabel + ": " + h.correct + " rigtige, " + h.errors + " fejl" + (h.skipped ? ", " + h.skipped + " sprunget over" : "") + "</li>";
+          });
+          html += "</ul>";
+        }
         if (wTop.length) {
           html += "<p><b>Ord med flest registrerede fejl (læsning og stavning):</b></p><ul>";
           wTop.forEach(function (w) { html += "<li>" + w + " – " + stats.words[w] + " fejl</li>"; });
@@ -1402,19 +1717,29 @@
         if (solvedR >= total) solvedR = -999;
         if (solvedL >= total) solvedL = -999;
         confettiBurst();
-        save(); refreshMenu(); openWorld();
+        save(); refreshMenu(); showResults();
       }
       function goMenu(m) {
+        if ((m === "spell" && solvedS >= total) || (m === "read" && solvedR >= total) || (m === "listen" && solvedL >= total)) {
+          completeSession();
+          return;
+        }
         awardPendingStars();
         save(); refreshMenu(); openWorld();
       }
       function leaveWorld() {
+        if (solvedS >= total || solvedR >= total || solvedL >= total) {
+          completeSession();
+          return;
+        }
         awardPendingStars();
         save(); refreshMenu(); show("menu");
       }
       function startSpell() {
         activeWords = wordsFor(difficulty);
         solvedS = 0;
+        startSession("spell");
+        resetTaskUi("spell");
         $("scoreS").textContent = score;
         show("spell");
         speak("Din opgave: Byg ordet med bogstaverne. Lyt til ordet først.");
@@ -1425,9 +1750,11 @@
         var chosenIndex = pickWeighted(activeWords, function (x) { return wordErrorWeight(x, ["words"]); });
         item = activeWords.splice(chosenIndex, 1)[0];
         built = []; done = false; wrongSame = 0;
+        resetTaskUi("spell");
         tiles = shuffle(item.w.split(""));
         $("emojiS").textContent = item.e;
         $("wordFlash").innerHTML = "";
+        $("syllableHint").textContent = item.syl && item.syl.length > 1 ? "Stavelser: " + item.syl.join(" – ") : "";
         $("hintBox").textContent = "";
         $("spellMsg").textContent = "";
         renderSpell();
@@ -1466,6 +1793,7 @@
           renderSpell();
           if (built.length === item.w.length) {
             done = true;
+            hideSkipButton("spell");
             solvedS++;
             var reward = registerCorrect();
             completeQuest("spell");
@@ -1494,6 +1822,7 @@
           } else {
             setTimeout(function () { speak("Prøv et andet bogstav."); }, 350);
           }
+          registerTaskError("spell");
           $("spellMsg").className = "msg wrong";
           $("spellMsg").textContent = "Ups! Prøv et andet bogstav 😊";
           setTimeout(function () { if (!done) { $("spellMsg").textContent = ""; $("spellMsg").className = "msg"; } }, 1200);
@@ -1510,7 +1839,11 @@
         built = [];
         renderSpell();
       }
-      function showHint() { $("hintBox").textContent = item.h; speak(item.h); }
+      function showHint() {
+        var syllables = item.syl && item.syl.length > 1 ? " Stavelser: " + item.syl.join(" – ") : "";
+        $("hintBox").textContent = item.h + syllables;
+        speak(item.h + (item.syl && item.syl.length > 1 ? ". Del ordet i stavelser: " + item.syl.join(", ") : ""));
+      }
       function hearWord() {
         playNotes([{ f: 523, t: 0, d: 0.12 }, { f: 784, t: 0.12, d: 0.18 }]);
         speak(item.w.toLowerCase());
@@ -1522,6 +1855,8 @@
       function startRead() {
         activeWords = wordsFor(difficulty);
         solvedR = 0;
+        startSession("read");
+        resetTaskUi("read");
         $("scoreR").textContent = score;
         show("read");
         speak("Din opgave: Find det ord, der passer til billedet.");
@@ -1531,6 +1866,7 @@
         if (!activeWords.length) activeWords = wordsFor(difficulty).slice();
         var chosenIndex = pickWeighted(activeWords, function (x) { return wordErrorWeight(x, ["read", "words"]); });
         readCorrect = activeWords.splice(chosenIndex, 1)[0];
+        resetTaskUi("read");
         var opts = shuffle([readCorrect].concat(similarDistractors(readCorrect, activeWords)));
         $("emojiR").textContent = readCorrect.e;
         updateQuest("read", readCorrect.w);
@@ -1546,6 +1882,7 @@
       }
       function chooseRead(w, btn) {
         if (w === readCorrect.w) {
+          hideSkipButton("read");
           solvedR++; var reward = registerCorrect();
           completeQuest("read");
           $("scoreR").textContent = score;
@@ -1557,15 +1894,7 @@
           setTimeout(function () { speak("Ja! Ordet er " + readCorrect.w.toLowerCase()); }, 900);
           var o = $("opts");
           Array.prototype.forEach.call(o.children, function (c) { c.disabled = true; });
-          var next = document.createElement("button");
-          next.className = "btn green";
-          next.style.cssText = "background:#10b981;color:#fff;font-size:18px;padding:14px";
-          next.textContent = solvedR >= total ? "Se dit resultat 🏆" : "Næste →";
-          next.onclick = function () {
-            if (solvedR >= total) completeSession();
-            else newReadRound();
-          };
-          o.appendChild(next);
+          offerNext("read");
           $("progressR").style.width = (solvedR / total * 100) + "%";
         } else {
           combo = 0;
@@ -1574,9 +1903,10 @@
           // læg også ind under ord-fejl, så voksne kan se det samlet
           stats.words[readCorrect.w] = (stats.words[readCorrect.w] || 0) + 1;
           save();
+          registerTaskError("read");
           btn.style.background = "#fca5a5";
           $("readMsg").className = "msg wrong";
-          $("readMsg").textContent = "Hmm, prøv igen 😊";
+          $("readMsg").textContent = taskErrors >= 2 ? "Tip: " + readCorrect.h : "Hmm, prøv igen 😊";
           setTimeout(function () { speak("Du valgte " + w.toLowerCase() + ". Prøv igen."); }, 400);
           setTimeout(function () { btn.style.background = "#fff"; }, 900);
         }
@@ -1585,22 +1915,7 @@
       var origPick = pick;
       pick = function (ch, i, btn) {
         origPick(ch, i, btn);
-        if (done) {
-          var tools = document.querySelector("#spell .smalltools");
-          if (!document.getElementById("nextWordBtn")) {
-            var nb = document.createElement("button");
-            nb.id = "nextWordBtn";
-            nb.className = "btn";
-            nb.style.cssText = "background:#10b981;color:#fff;font-size:18px;padding:14px";
-            nb.textContent = "Næste ord →";
-            nb.onclick = function () {
-              nb.remove();
-              if (solvedS >= total) completeSession();
-              else nextWord();
-            };
-            tools.appendChild(nb);
-          }
-        }
+        if (done) offerNext("spell");
       };
 
       // Lyt og find: træner forbindelsen mellem en bogstavlyd og bogstavets form.
@@ -1615,6 +1930,8 @@
         });
         listenPool = shuffle(available);
         solvedL = 0;
+        startSession("listen");
+        resetTaskUi("listen");
         $("scoreL").textContent = score;
         show("listen");
         speak("Din opgave: Lyt efter lyden, og find det rigtige bogstav.");
@@ -1632,6 +1949,7 @@
         if (!listenPool.length) listenPool = shuffle("M S L K A O R T N".split(""));
         listenCorrect = listenPool.pop();
         listenWrong = 0;
+        resetTaskUi("listen");
         var distractors = shuffle(listenPool.filter(function (x) { return x !== listenCorrect; })).slice(0, 2);
         // Add other common Danish letters if the selected word pool is small.
         var fallback = shuffle("M S L K A O R T N".split("")).filter(function (x) {
@@ -1662,6 +1980,7 @@
       }
       function chooseListen(letter, btn) {
         if (letter === listenCorrect) {
+          hideSkipButton("listen");
           solvedL++;
           var reward = registerCorrect();
           completeQuest("listen");
@@ -1679,20 +1998,13 @@
             setTimeout(function () { playLetterSound(listenCorrect); }, 1100);
           }, 600);
           $("progressL").style.width = (solvedL / total * 100) + "%";
-          var next = document.createElement("button");
-          next.className = "btn green";
-          next.style.cssText = "grid-column:1/-1;background:#10b981;color:#fff;font-size:18px;padding:14px";
-          next.textContent = solvedL >= total ? "Se dit resultat 🏆" : "Næste →";
-          next.onclick = function () {
-            if (solvedL >= total) completeSession();
-            else newListenRound();
-          };
-          $("listenChoices").appendChild(next);
+          offerNext("listen");
         } else {
           combo = 0;
           listenWrong++;
           stats.listen[listenCorrect] = (stats.listen[listenCorrect] || 0) + 1;
           save();
+          registerTaskError("listen");
           btn.style.background = "#fca5a5";
           $("listenMsg").className = "msg wrong";
           $("listenMsg").textContent = "Prøv igen – lyt til lyden én gang til.";
@@ -1712,6 +2024,7 @@
         document.removeEventListener("click", unlockAudio);
       });
       refreshMenu();
+      maybeOnboarding();
     </script>
   </body>
 </html>
