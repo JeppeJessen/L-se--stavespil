@@ -291,6 +291,17 @@
         100% { transform: translate(var(--dx), var(--dy)) scale(1.15) rotate(var(--rot)); opacity: 0; }
       }
 
+      /* Version 9 – indbyggede animationsscener (ingen eksterne videofiler) */
+      #sceneOverlay { position: fixed; inset: 0; z-index: 80; background: #102a1e; }
+      #sceneCanvas { width: 100%; height: 100%; display: block; }
+      #sceneCaption {
+        position: absolute; left: 8%; right: 8%; bottom: 9%; padding: 14px 18px;
+        border-radius: 20px; background: rgba(255,255,255,.94); color: #203b35;
+        font-size: clamp(18px, 4vw, 26px); font-weight: 900; text-align: center;
+        box-shadow: 0 6px 20px rgba(0,0,0,.25);
+      }
+      #sceneSkip { position: absolute; right: 16px; top: 16px; }
+
 
       .quest {
         width: 100%;
@@ -411,7 +422,10 @@
         <button class="btn" onclick="toggleAdult()">Til voksne 👀</button>
       </div>
       <div class="adult hidden" id="adultPanel"></div>
-      <button class="btn" onclick="resetProgress()">Nulstil point og medaljer</button>
+      <div class="smalltools" style="justify-content:center">
+        <button class="btn" onclick="resetProgress()">Nulstil min fremgang</button>
+        <button class="btn" style="background:#fca5a5" onclick="resetAllProgress()">Slet ALT historik</button>
+      </div>
     </div>
 
     <div id="spell" class="screen spell hidden">
@@ -488,7 +502,7 @@
         <ul>
           <li><b>1.</b> Tryk et sted i skoven, så går figuren derhen.</li>
           <li><b>2.</b> Gå hen til en skovven med ❗ over hovedet.</li>
-          <li><b>3.</b> Vælg <b>Stav</b>, <b>Læs</b> eller <b>Lyt</b> i boblen.</li>
+          <li><b>3.</b> Tryk på dyrets opgaveknap i boblen.</li>
         </ul>
         <p>Hver skovven har sin egen lille opgave. Hjælp med 3 rigtige forsøg, så låses næste ven op!</p>
       </div>
@@ -507,6 +521,12 @@
       <p class="hint" id="resultWords"></p>
       <button class="btn big green" onclick="openWorld()">🌳 Til skoven<small>Fortsæt eventyret hos skovens venner</small></button>
       <button class="btn" onclick="leaveWorld()">🏠 Menu</button>
+    </div>
+
+    <div id="sceneOverlay" class="hidden">
+      <canvas id="sceneCanvas"></canvas>
+      <div id="sceneCaption"></div>
+      <button class="btn" id="sceneSkip" onclick="skipScene()">Spring over ⏭️</button>
     </div>
 
     <div id="world" class="screen world playable hidden">
@@ -620,6 +640,8 @@
       var stars = parseInt(localStorage.getItem("lvsv_stars") || "0", 10);
       var animals = parseInt(localStorage.getItem("lvsv_animals") || "0", 10);
       var journeySteps = parseInt(localStorage.getItem("lvsv_journey") || "0", 10);
+      var forestChapter = 0, forestTasks = 0;
+      var chapterJustCompleted = false, lastCompletedChapter = 0;
       var combo = 0;
       var useLower = localStorage.getItem("lvsv_case") === "small";
       var muted = localStorage.getItem("lvsv_muted") === "1";
@@ -667,6 +689,8 @@
         p.stats.attempts = p.stats.attempts || p.animals || 0;
         p.stats.correct = p.stats.correct || p.animals || 0;
         p.stats.history = p.stats.history || [];
+        if (typeof p.forestChapter !== "number") p.forestChapter = Math.floor((p.journey || 0) / CHANNEL_TASKS);
+        if (typeof p.forestTasks !== "number") p.forestTasks = (p.journey || 0) % CHANNEL_TASKS;
       });
       var onboarded = !!profiles[profileName].onboarded;
       if (profiles[profileName]) applyProfile(profiles[profileName]);
@@ -675,7 +699,7 @@
         return {
           diff: difficulty, score: score, stars: stars, animals: animals,
           journey: journeySteps, journeyVersion: 8, useLower: useLower, muted: muted,
-          stats: stats, onboarded: onboarded
+          stats: stats, onboarded: onboarded, forestChapter: forestChapter, forestTasks: forestTasks
         };
       }
       function applyProfile(p) {
@@ -684,6 +708,9 @@
         stars = p.stars || 0;
         animals = p.animals || 0;
         journeySteps = p.journey || 0;
+        forestChapter = typeof p.forestChapter === "number" ? p.forestChapter : Math.floor(journeySteps / CHANNEL_TASKS);
+        forestTasks = typeof p.forestTasks === "number" ? p.forestTasks : journeySteps % CHANNEL_TASKS;
+        chapterJustCompleted = false;
         useLower = !!p.useLower;
         muted = !!p.muted;
         onboarded = !!p.onboarded;
@@ -719,6 +746,7 @@
         profiles[name] = {
           diff: "let", score: 0, stars: 0, animals: 0,
           journey: 0, journeyVersion: 8, useLower: useLower, muted: muted,
+          forestChapter: 0, forestTasks: 0,
           stats: { words: {}, letters: {}, read: {}, listen: {}, attempts: 0, correct: 0, history: [] },
           onboarded: false
         };
@@ -908,7 +936,7 @@
         persistProfiles();
         save();
         openWorld();
-        speak("Tryk på skoven for at gå hen til en ven. Vælg derefter Stav, Læs eller Lyt.");
+        speak("Tryk på skoven for at gå hen til en ven. Tryk derefter på dyrets opgaveknap i boblen.");
       }
       var journeyMilestones = [
         { at: 3, icon: "🐿️", name: "Egernet" },
@@ -948,38 +976,154 @@
       }
       var forestChapters = [
         { at: 0, friend: "🐿️", name: "Egernets nøddekurv", color: "#f7ca55", reward: "🌰",
-          angle: "Stav ordene", talk: "Find mine nødder!",
+          angle: "Stav ordene", talk: "Find mine nødder!", mode: "spell",
+          sceneIntro: "Egernet har mistet sin nød!", sceneDone: "Nødden er fundet! Tak for hjælpen!",
           intro: "Egernet har tabt tre nødder. Stav ordene, så kan den finde dem igen!",
           doneText: "Nødderne er fundet! Egernet giver dig en skovskat. 💚" },
         { at: 3, friend: "🦉", name: "Uglens nattepost", color: "#a78bfa", reward: "✉️",
-          angle: "Læs ordene", talk: "Brevene venter!",
+          angle: "Læs ordene", talk: "Brevene venter!", mode: "read",
+          sceneIntro: "Uglen har breve, der skal afleveres!", sceneDone: "Brevene er afleveret!",
           intro: "Uglen skal sende breve ud i skoven. Find ordene, der passer til billederne!",
           doneText: "Brevene er afsendt! Uglens natterute er sikker. ✉️" },
         { at: 6, friend: "🦊", name: "Rævens hemmelige sti", color: "#fb923c", reward: "🗺️",
-          angle: "Lyt efter lyde", talk: "Hvor er stien?",
+          angle: "Lyt efter lyde", mode: "listen", talk: "Hvor er stien?",
+          sceneIntro: "Ræven kan ikke finde stien!", sceneDone: "Stien er fundet!",
           intro: "Ræven har glemt vejen. Lyt efter bogstavlydene, så finder I stien!",
           doneText: "Stien er fundet! Ræven viser dig den hemmelige genvej. 🗺️" },
         { at: 9, friend: "🦌", name: "Rådyrets blomstereng", color: "#f472b6", reward: "🌷",
-          angle: "Læs og plant", talk: "Plant blomster!",
+          angle: "Læs og plant", mode: "read", talk: "Plant blomster!",
+          sceneIntro: "Rådyret mangler blomster!", sceneDone: "Engen blomstrer!",
           intro: "Rådyret vil plante en blomstereng. Læs ordene på frøpakkerne!",
           doneText: "Engen blomstrer! Rådyret takker med en buket. 🌷" },
         { at: 12, friend: "🐻", name: "Bjørnens fest", color: "#fbbf24", reward: "🍰",
-          angle: "Stav til festen", talk: "Kage til alle!",
+          angle: "Stav til festen", mode: "spell", talk: "Kage til alle!",
+          sceneIntro: "Bjørnen mangler kage!", sceneDone: "Kagen er bagt!",
           intro: "Bjørnen bager kage til skovfesten. Stav ingredienserne, så der bliver nok!",
           doneText: "Kagen er bagt! Bjørnen deler den med hele skoven. 🍰" },
         { at: 15, friend: "🦔", name: "Pindsvinets lanterner", color: "#fde047", reward: "🏮",
-          angle: "Lyt og tænd", talk: "Lys på stien!",
+          angle: "Lyt og tænd", mode: "listen", talk: "Lys på stien!",
+          sceneIntro: "Lanternerne er slukket!", sceneDone: "Lanternerne lyser!",
           intro: "Pindsvinet skal tænde lanterner langs stien. Lyt efter lydene!",
           doneText: "Lanternerne lyser! Pindsvinet viser dig vejen hjem. 🏮" },
         { at: 18, friend: "🦋", name: "Den store skovfest", color: "#38bdf8", reward: "🎉",
-          angle: "Alle færdigheder", talk: "Skovfesten starter!",
+          angle: "Stav invitationerne", mode: "spell", talk: "Skovfesten starter!",
+          sceneIntro: "Skovfesten mangler invitationer!", sceneDone: "Skovfesten kan begynde!",
           intro: "Alle skovens venner er samlet. Hjælp med de sidste forberedelser!",
           doneText: "Skovfesten kan begynde! Alle venner jubler. 🎉" }
       ];
       function currentChapter() {
-        var chapter = forestChapters[0];
-        forestChapters.forEach(function (c) { if (journeySteps >= c.at) chapter = c; });
-        return chapter;
+        return forestChapters[Math.max(0, Math.min(forestChapters.length - 1, forestChapter))];
+      }
+
+      /* Version 9 – små, unikke canvas-scener før og efter hvert dyrs opgave. */
+      var SCENE_MS = 10000;
+      var sceneState = { active: false, raf: 0, start: 0, chapter: 0, phase: "", callback: null };
+      function playScene(idx, phase, callback) {
+        if (sceneState.active) return;
+        var c = forestChapters[idx] || forestChapters[0];
+        sceneState.active = true;
+        sceneState.chapter = idx;
+        sceneState.phase = phase;
+        sceneState.callback = callback || null;
+        sceneState.start = Date.now();
+        $("sceneOverlay").classList.remove("hidden");
+        $("sceneCaption").textContent = phase === "intro" ? c.sceneIntro : c.sceneDone;
+        speak(phase === "intro" ? c.sceneIntro : c.sceneDone);
+        sceneState.raf = requestAnimationFrame(drawScene);
+      }
+      function endScene() {
+        if (!sceneState.active) return;
+        sceneState.active = false;
+        cancelAnimationFrame(sceneState.raf);
+        $("sceneOverlay").classList.add("hidden");
+        var callback = sceneState.callback;
+        sceneState.callback = null;
+        if (callback) callback();
+      }
+      function skipScene() { endScene(); }
+      function sceneEmoji(ctx, text, x, y, size) {
+        ctx.font = size + "px serif";
+        ctx.textAlign = "center";
+        ctx.fillText(text, x, y);
+      }
+      function drawScene() {
+        if (!sceneState.active) return;
+        var elapsed = Date.now() - sceneState.start;
+        if (elapsed >= SCENE_MS) { endScene(); return; }
+        var cv = $("sceneCanvas"), ctx = cv.getContext("2d");
+        var dpr = window.devicePixelRatio || 1;
+        var w = cv.clientWidth, h = cv.clientHeight;
+        if (!w || !h) { sceneState.raf = requestAnimationFrame(drawScene); return; }
+        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+          cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var t = elapsed / 1000;
+        var intro = sceneState.phase === "intro";
+        var c = forestChapters[sceneState.chapter];
+        var sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, intro ? "#bfe8f5" : "#ffe8a3");
+        sky.addColorStop(1, "#b9e3a0");
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,.65)";
+        ctx.beginPath(); ctx.arc(w * 0.18, h * 0.18, 42, 0, 6.284); ctx.fill();
+        ctx.beginPath(); ctx.arc(w * 0.23, h * 0.18, 55, 0, 6.284); ctx.fill();
+        var cx = w / 2, cy = h * 0.43, bob = Math.sin(t * 2) * 9;
+        var size = Math.min(w, h) * 0.22;
+        sceneEmoji(ctx, c.friend, cx, cy + bob, size);
+        var idx = sceneState.chapter;
+        if (idx === 0) {
+          var nutX = intro ? cx + Math.sin(t * 1.4) * w * 0.2 : cx + w * 0.18;
+          sceneEmoji(ctx, "🌰", nutX, cy + 70, 54);
+          if (!intro) { sceneEmoji(ctx, "🧒", cx - w * 0.18, cy + 65, 64); sceneEmoji(ctx, "❤️", cx + w * 0.18, cy - 65, 42); }
+        } else if (idx === 1) {
+          for (var l = 0; l < 4; l++) {
+            var lx = intro ? (cx - w * 0.25 + l * w * 0.16 + t * 25) % (w * 0.8) : cx - 100 + l * 65;
+            sceneEmoji(ctx, "✉️", lx, cy - 80 + Math.sin(t * 2 + l) * 18, 42);
+          }
+          if (!intro) sceneEmoji(ctx, "🏠", cx + w * 0.2, cy + 65, 54);
+        } else if (idx === 2) {
+          ctx.strokeStyle = "#e8d9a8"; ctx.lineWidth = 18; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(cx - w * 0.3, h * 0.75); ctx.lineTo(cx, cy + 60); ctx.lineTo(cx + w * 0.3, h * 0.75); ctx.stroke();
+          sceneEmoji(ctx, intro ? "🗺️" : "✅", cx + w * 0.22, cy + 40, 54);
+        } else if (idx === 3) {
+          for (var f = 0; f < 5; f++) {
+            var bloom = intro ? 0.35 : Math.min(1, t / 4);
+            sceneEmoji(ctx, intro ? "🌱" : "🌷", cx - w * 0.25 + f * w * 0.12, cy + 75, 34 + bloom * 24);
+          }
+        } else if (idx === 4) {
+          sceneEmoji(ctx, intro ? "🍞" : "🍰", cx + w * 0.18, cy + 65, 64);
+          if (!intro) sceneEmoji(ctx, "🎂", cx - w * 0.18, cy + 65, 64);
+        } else if (idx === 5) {
+          for (var n = 0; n < 4; n++) {
+            var lx2 = cx - w * 0.27 + n * w * 0.18;
+            ctx.fillStyle = intro ? "rgba(255,255,255,.15)" : "rgba(255,230,120,.55)";
+            ctx.beginPath(); ctx.arc(lx2, cy + 55, intro ? 18 : 34, 0, 6.284); ctx.fill();
+            sceneEmoji(ctx, "🏮", lx2, cy + 65, 42);
+          }
+        } else {
+          var bits = ["🎉", "🎈", "🦋", "⭐"];
+          for (var b = 0; b < 4; b++) sceneEmoji(ctx, bits[b], cx - w * 0.25 + b * w * 0.16, cy - 70 + Math.sin(t * 2 + b) * 20, 46);
+        }
+        if (!intro) {
+          for (var p = 0; p < 12; p++) {
+            var px = cx + Math.sin(t * 1.5 + p) * w * 0.35;
+            var py = cy + Math.cos(t * 1.2 + p) * h * 0.25;
+            sceneEmoji(ctx, p % 2 ? "✨" : "⭐", px, py, 24);
+          }
+        }
+        sceneState.raf = requestAnimationFrame(drawScene);
+      }
+      function startChapterGame() {
+        var idx = forestChapter;
+        var c = forestChapters[idx];
+        var start = function () {
+          if (c.mode === "spell") startSpell();
+          else if (c.mode === "read") startRead();
+          else startListen();
+        };
+        if (forestTasks === 0) playScene(idx, "intro", start);
+        else start();
       }
       var currentTaskText = "";
       var currentQuestChapter = null;
@@ -1000,7 +1144,7 @@
           '<div class="quest-face">' + chapter.friend + '</div>' +
           '<div class="quest-copy"><div class="quest-title">' + chapter.name + '</div>' +
           '<div class="quest-line">' + task + ' <b>' + chapter.angle + '</b></div>' +
-          '<span class="quest-tag">🌿 ' + (journeySteps % CHANNEL_TASKS) + ' af ' + CHANNEL_TASKS + ' små skridt til næste skovven</span>' +
+          '<span class="quest-tag">🌿 ' + forestTasks + ' af ' + CHANNEL_TASKS + ' små skridt til næste skovven</span>' +
           ' <button class="btn" style="min-height:30px;font-size:12px;padding:3px 10px;margin-top:4px" onclick="speak(currentTaskText)">🔊 Hør opgaven</button></div>';
       }
       function completeQuest(mode) {
@@ -1008,17 +1152,31 @@
         var el = $(id);
         if (!el) return;
         var chapter = currentQuestChapter || currentChapter();
-        var doneCount = journeySteps % CHANNEL_TASKS;
+        forestTasks++;
+        var completed = forestTasks >= CHANNEL_TASKS;
         el.classList.add("complete");
         var copy = el.querySelector(".quest-line");
         var tag = el.querySelector(".quest-tag");
-        if (doneCount === 0) {
+        if (completed) {
           if (copy) copy.textContent = chapter.doneText;
           if (tag) tag.innerHTML = chapter.reward + ' <span class="forest-reward">Din ven er hjulpet!</span>';
+          lastCompletedChapter = forestChapter;
+          forestChapter = Math.min(forestChapters.length - 1, forestChapter + 1);
+          forestTasks = 0;
+          chapterJustCompleted = true;
+          save();
+          // Belønningsscenen afslutter opgaven ved dyret, før næste dyr kan startes.
+          setTimeout(function () { if (chapterJustCompleted) playScene(lastCompletedChapter, "done", afterChapterScene); }, 1200);
         } else {
-          if (copy) copy.textContent = "Et skridt videre! " + doneCount + " af " + CHANNEL_TASKS + " små skridt.";
-          if (tag) tag.innerHTML = '🌿 ' + doneCount + ' af ' + CHANNEL_TASKS + ' – næste skridt tæller også!';
+          if (copy) copy.textContent = "Et skridt videre! " + forestTasks + " af " + CHANNEL_TASKS + " små skridt.";
+          if (tag) tag.innerHTML = '🌿 ' + forestTasks + ' af ' + CHANNEL_TASKS + ' – næste skridt tæller også!';
+          save();
         }
+      }
+      function afterChapterScene() {
+        chapterJustCompleted = false;
+        if (solvedS >= total || solvedR >= total || solvedL >= total) completeSession();
+        else openWorld();
       }
 
       /* Version 6b – oplevet 2D-skov set ovenfra: styr figuren hen til vennen */
@@ -1089,7 +1247,7 @@
       var cam = { x: 0, y: 0 };
       var camInit = false;
       function forestFriendIdx() {
-        return Math.min(forestChapters.length - 1, Math.floor(journeySteps / CHANNEL_TASKS));
+        return Math.max(0, Math.min(forestChapters.length - 1, forestChapter));
       }
       function setMove(x, y) { moveDir.x = x; moveDir.y = y; if (x || y) walkTarget = null; }
       function bindDpad() {
@@ -1142,10 +1300,9 @@
         else html += "Denne ven venter længere fremme i skoven. 🔒";
         html += '</div>';
         if (state === "active") {
+          var gameLabel = c.mode === "spell" ? "🔤 Stav" : c.mode === "read" ? "👀 Læs" : "👂 Lyt";
           html += '<div class="smalltools" style="margin-top:8px;justify-content:flex-start">' +
-            '<button class="btn" onclick="startSpell()">🔤 Stav</button>' +
-            '<button class="btn" onclick="startRead()">👀 Læs</button>' +
-            '<button class="btn" onclick="startListen()">👂 Lyt</button></div>';
+            '<button class="btn" onclick="startChapterGame()">' + gameLabel + '</button></div>';
         }
         html += '</div>';
         box.innerHTML = html;
@@ -1474,6 +1631,7 @@
       function startSession(mode) {
         session = { mode: mode, startScore: score, errors: 0, words: [], skipped: 0 };
         taskErrors = 0;
+        chapterJustCompleted = false;
       }
       function currentTaskLabel() {
         if (!session) return "";
@@ -1515,9 +1673,11 @@
         next.id = "next-" + mode;
         next.className = "btn green";
         next.style.cssText = (mode === "listen" ? "grid-column:1/-1;" : "") + "background:#10b981;color:#fff;font-size:18px;padding:14px";
-        next.textContent = solved >= total ? "Se dit resultat 🏆" : "Næste →";
+        next.textContent = chapterJustCompleted ? "Se belønningen 🌟" : solved >= total ? "Se dit resultat 🏆" : "Næste →";
         next.onclick = function () {
-          if (solved >= total) completeSession();
+          if (chapterJustCompleted) {
+            if (!sceneState.active) playScene(lastCompletedChapter, "done", afterChapterScene);
+          } else if (solved >= total) completeSession();
           else if (mode === "spell") nextWord();
           else if (mode === "read") newReadRound();
           else newListenRound();
@@ -1626,18 +1786,52 @@
         window.alert("Fejlstatistikken er nulstillet. Point og skovsti er bevaret.");
       }
       function resetProgress() {
-        if (!window.confirm("Vil du nulstille point, medaljer, opgaver og skovsti? Fejlstatistikken bliver bevaret.")) return;
+        if (!window.confirm("Vil du nulstille point, medaljer, opgaver og skovsti for den aktive spiller? Fejlstatistikken bliver bevaret.")) return;
         score = 0;
         stars = 0;
         animals = 0;
         journeySteps = 0;
+        forestChapter = 0;
+        forestTasks = 0;
+        chapterJustCompleted = false;
+        session = null;
+        solvedS = 0; solvedR = 0; solvedL = 0;
         combo = 0;
         stats.attempts = 0;
         stats.correct = 0;
         stats.history = [];
         save();
         refreshMenu();
-        window.alert("Point, medaljer og skovsti er nulstillet. Fejlstatistikken er bevaret.");
+        window.alert("Point, medaljer og skovsti er nulstillet for den aktive spiller. Fejlstatistikken er bevaret.");
+      }
+      function resetAllProgress() {
+        if (!window.confirm("Vil du slette ALLE spillerprofiler, point, medaljer, skovsti og historik? Det kan ikke fortrydes.")) return;
+        var keys = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf("lvsv_") === 0) keys.push(k);
+        }
+        keys.forEach(function (k) { localStorage.removeItem(k); });
+        profiles = {};
+        profileName = "Spiller 1";
+        difficulty = "let";
+        score = 0; stars = 0; animals = 0; journeySteps = 0; combo = 0;
+        forestChapter = 0; forestTasks = 0; chapterJustCompleted = false;
+        session = null;
+        solvedS = 0; solvedR = 0; solvedL = 0;
+        useLower = false; muted = false; onboarded = false;
+        stats = { words: {}, letters: {}, read: {}, listen: {}, attempts: 0, correct: 0, history: [] };
+        profiles[profileName] = {
+          diff: "let", score: 0, stars: 0, animals: 0, journey: 0, journeyVersion: 8,
+          useLower: false, muted: false, forestChapter: 0, forestTasks: 0,
+          stats: stats, onboarded: false
+        };
+        applyProfile(profiles[profileName]);
+        persistProfiles();
+        save();
+        refreshMenu();
+        maybeOnboarding();
+        window.alert("Alt er slettet. Du starter forfra.");
       }
       function refreshMenu() {
         $("scoreM").textContent = score; $("starsM").textContent = stars;

@@ -6,29 +6,26 @@ ingen installation, ingen build. Åbn filen i en browser, så er spillet klar.
 ## Sådan spiller du
 
 - Åbn `laes-og-stav-skoveventyret.html` i en browser (virker også på tablet/mobil).
-- Opret en spiller ("➕ Ny spiller") – hver spiller har egne point, medaljer,
-  skovsti, statistik og sessionhistorik.
+- Opret en spiller – hver spiller har egne point, medaljer, skovsti og historik.
 - Første gang får spilleren en kort vejledning.
-- Vælg sværhedsgrad: **Let** (2–3 bogstaver), **Mellem** (4–5) eller **Svær** (6+).
-- Gå i skoven: brug piletasterne, d-pad'en – eller **tryk et sted**, så går figuren derhen.
-- Opgaverne starter **kun ved skovens venner**: gå hen til vennen med ❗ og vælg Stav, Læs eller Lyt.
-- Hvert dyr har sin egen opgave og farvetone. Hjælp med **3 rigtige forsøg**, så låses næste ven op.
+- Gå i skoven med piletaster, d-pad eller ved at trykke et sted i skoven.
+- Hvert dyr har **præcis én spiltype**: Egernet staver, Uglen læser, Ræven lytter osv.
+- Gå hen til dyret med ❗ og tryk på dets opgaveknap. Der er kun én knap pr. dyr.
+- Hjælp med **3 rigtige forsøg**, så vises en belønningsscene, og næste dyr låses op.
 
 ## Funktioner
 
-- Spillerprofiler med separat fremgang og forældre-dashboard
-- Kuraterede ordlister pr. niveau med matchende billeder og hints
-- Stavelsesopdeling af lange ord i stave-spillet
-- Resultat-skærm efter 8 opgaver med point, fejl og øvede ord
-- Progressiv hint og "spring over" efter gentagne fejl
-- Onboarding/vejledning ved første start
-- Dansk oplæsning og bogstavlyde efter lydmetoden ("b – som i bil")
-- Adaptivt ordvalg: ord med fejl kommer oftere igen
-- Skovverden med unikke venner, farver, belønninger, talebobler og konfetti
-- Blød kameraføring og tryk-og-gå i skoven
-- Lyd kan slås fra med 🔊/🔇-knappen
+- Spillerprofiler og forældre-dashboard med succesrate og sessionhistorik
+- Kuraterede ordlister og stavelsesopdeling af lange ord
+- Resultat-skærm efter 8 opgaver
+- Progressiv hint og spring-over efter gentagne fejl
+- Unikke canvas-animationsscener på ca. 10 sekunder før og efter hvert dyrs opgave
+- Eksplicit gemt progression pr. dyr og stringent dyr-til-dyr-flow
+- “Slet ALT historik” fjerner alle profiler og spil-data
+- Dansk talesyntese, bogstavlyde, adaptivt ordvalg og konfetti
+- Blød kameraføring, tryk-og-gå og mute-knap
 
 ## Teknisk
 
-Ren HTML/CSS/JS i én fil, tegnet med Canvas 2D + emoji, lyd via WebAudio,
-tale via Web Speech API. Ingen afhængigheder. Fremgang gemmes lokalt i browseren.
+Ren HTML/CSS/JS i én fil. Canvas 2D bruges både til skoven og animationsscenerne,
+så der ikke skal bruges eksterne videofiler. Lyd via WebAudio og Web Speech API.
