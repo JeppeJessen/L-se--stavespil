@@ -504,7 +504,7 @@
           <li><b>2.</b> Gå hen til en skovven med ❗ over hovedet.</li>
           <li><b>3.</b> Tryk på dyrets opgaveknap i boblen.</li>
         </ul>
-        <p>Hver skovven har sin egen lille opgave. Hjælp med ét rigtigt forsøg, så låses næste ven op!</p>
+        <p>Hver skovven har sit eget spil med 10 opgaver. Klar spillet, så låses næste ven op!</p>
       </div>
       <button class="btn big green" onclick="finishOnboarding()">🌳 Start eventyret<small>Vi går ud i skoven sammen</small></button>
     </div>
@@ -633,8 +633,8 @@
         mellem: { label: "Mellem", desc: "4–5 bogstaver", min: 4, max: 5 },
         svaer: { label: "Svær", desc: "6+ bogstaver", min: 6, max: 99 }
       };
-      // Hvert dyr har én unik opgave: ét rigtigt forsøg låser næste ven op.
-      var CHANNEL_TASKS = 1;
+      // Hvert dyr har ét spil med 10 opgaver, før næste ven låses op.
+      var CHANNEL_TASKS = 10;
       var difficulty = localStorage.getItem("lvsv_diff") || "let";
       var score = parseInt(localStorage.getItem("lvsv_score") || "0", 10);
       var stars = parseInt(localStorage.getItem("lvsv_stars") || "0", 10);
@@ -670,22 +670,22 @@
           };
         }
       }
-      // Version 9: ét rigtigt forsøg pr. ven. Konvertér ældre progression uden at miste dyret.
+      // Version 10: ét spil med 10 opgaver pr. ven. Behold det aktuelle dyr ved migrering.
       Object.keys(profiles).forEach(function (n) {
         var p = profiles[n];
         if (typeof p.onboarded === "undefined") p.onboarded = true; // eksisterende spillere kender spillet
-        if (p.journeyVersion !== 9) {
+        if (p.journeyVersion !== 10) {
           var oldChapter;
-          if (p.journeyVersion === 8) {
-            oldChapter = typeof p.forestChapter === "number" ? p.forestChapter : Math.floor((p.journey || 0) / 3);
+          if ((p.journeyVersion === 8 || p.journeyVersion === 9) && typeof p.forestChapter === "number") {
+            oldChapter = p.forestChapter;
           } else {
             oldChapter = Math.floor((p.journey || 0) / 10);
           }
           oldChapter = Math.max(0, Math.min(6, oldChapter));
           p.forestChapter = oldChapter;
-          p.forestTasks = 0; // ét nyt rigtigt forsøg er nok fremover
-          p.journey = oldChapter;
-          p.journeyVersion = 9;
+          p.forestTasks = 0; // spillet ved det aktuelle dyr starter forfra med 10 opgaver
+          p.journey = oldChapter * CHANNEL_TASKS;
+          p.journeyVersion = 10;
         }
         p.stats = p.stats || {};
         p.stats.words = p.stats.words || {};
@@ -704,7 +704,7 @@
       function snapshotProfile() {
         return {
           diff: difficulty, score: score, stars: stars, animals: animals,
-          journey: journeySteps, journeyVersion: 9, useLower: useLower, muted: muted,
+          journey: journeySteps, journeyVersion: 10, useLower: useLower, muted: muted,
           stats: stats, onboarded: onboarded, forestChapter: forestChapter, forestTasks: forestTasks
         };
       }
@@ -751,7 +751,7 @@
         if (profiles[name]) { switchTo(name); return; }
         profiles[name] = {
           diff: "let", score: 0, stars: 0, animals: 0,
-          journey: 0, journeyVersion: 9, useLower: useLower, muted: muted,
+          journey: 0, journeyVersion: 10, useLower: useLower, muted: muted,
           forestChapter: 0, forestTasks: 0,
           stats: { words: {}, letters: {}, read: {}, listen: {}, attempts: 0, correct: 0, history: [] },
           onboarded: false
@@ -762,7 +762,7 @@
       var wrongSame = 0;
       var taskErrors = 0;
       var session = null; // { mode, startScore, errors, words, skipped }
-      var total = 8, solvedS = 0, solvedR = 0, solvedL = 0;
+      var total = 10, solvedS = 0, solvedR = 0, solvedL = 0;
       var activeWords = [], item = null, built = [], tiles = [], done = false;
       var readCorrect = null, listenCorrect = null, listenOptions = [], listenWrong = 0;
 
@@ -945,13 +945,13 @@
         speak("Tryk på skoven for at gå hen til en ven. Tryk derefter på dyrets opgaveknap i boblen.");
       }
       var journeyMilestones = [
-        { at: 1, icon: "🐿️", name: "Egernet" },
-        { at: 2, icon: "🦉", name: "Uglen" },
-        { at: 3, icon: "🦊", name: "Ræven" },
-        { at: 4, icon: "🦌", name: "Rådyret" },
-        { at: 5, icon: "🐻", name: "Bjørnen" },
-        { at: 6, icon: "🦔", name: "Pindsvinet" },
-        { at: 7, icon: "🦋", name: "Skovfesten" }
+        { at: 10, icon: "🐿️", name: "Egernet" },
+        { at: 20, icon: "🦉", name: "Uglen" },
+        { at: 30, icon: "🦊", name: "Ræven" },
+        { at: 40, icon: "🦌", name: "Rådyret" },
+        { at: 50, icon: "🐻", name: "Bjørnen" },
+        { at: 60, icon: "🦔", name: "Pindsvinet" },
+        { at: 70, icon: "🦋", name: "Skovfesten" }
       ];
       function journeyInfo() {
         var next = journeyMilestones.find(function (m) { return journeySteps < m.at; });
@@ -986,32 +986,32 @@
           sceneIntro: "Egernet har mistet sin nød!", sceneDone: "Nødden er fundet! Tak for hjælpen!",
           intro: "Egernet har tabt tre nødder. Stav ordene, så kan den finde dem igen!",
           doneText: "Nødderne er fundet! Egernet giver dig en skovskat. 💚" },
-        { at: 1, friend: "🦉", name: "Uglens nattepost", color: "#a78bfa", reward: "✉️",
+        { at: 10, friend: "🦉", name: "Uglens nattepost", color: "#a78bfa", reward: "✉️",
           angle: "Læs ordene", talk: "Brevene venter!", mode: "read",
           sceneIntro: "Uglen har breve, der skal afleveres!", sceneDone: "Brevene er afleveret!",
           intro: "Uglen skal sende breve ud i skoven. Find ordene, der passer til billederne!",
           doneText: "Brevene er afsendt! Uglens natterute er sikker. ✉️" },
-        { at: 2, friend: "🦊", name: "Rævens hemmelige sti", color: "#fb923c", reward: "🗺️",
+        { at: 20, friend: "🦊", name: "Rævens hemmelige sti", color: "#fb923c", reward: "🗺️",
           angle: "Lyt efter lyde", mode: "listen", talk: "Hvor er stien?",
           sceneIntro: "Ræven kan ikke finde stien!", sceneDone: "Stien er fundet!",
           intro: "Ræven har glemt vejen. Lyt efter bogstavlydene, så finder I stien!",
           doneText: "Stien er fundet! Ræven viser dig den hemmelige genvej. 🗺️" },
-        { at: 3, friend: "🦌", name: "Rådyrets blomstereng", color: "#f472b6", reward: "🌷",
+        { at: 30, friend: "🦌", name: "Rådyrets blomstereng", color: "#f472b6", reward: "🌷",
           angle: "Læs og plant", mode: "read", talk: "Plant blomster!",
           sceneIntro: "Rådyret mangler blomster!", sceneDone: "Engen blomstrer!",
           intro: "Rådyret vil plante en blomstereng. Læs ordene på frøpakkerne!",
           doneText: "Engen blomstrer! Rådyret takker med en buket. 🌷" },
-        { at: 4, friend: "🐻", name: "Bjørnens fest", color: "#fbbf24", reward: "🍰",
+        { at: 40, friend: "🐻", name: "Bjørnens fest", color: "#fbbf24", reward: "🍰",
           angle: "Stav til festen", mode: "spell", talk: "Kage til alle!",
           sceneIntro: "Bjørnen mangler kage!", sceneDone: "Kagen er bagt!",
           intro: "Bjørnen bager kage til skovfesten. Stav ingredienserne, så der bliver nok!",
           doneText: "Kagen er bagt! Bjørnen deler den med hele skoven. 🍰" },
-        { at: 5, friend: "🦔", name: "Pindsvinets lanterner", color: "#fde047", reward: "🏮",
+        { at: 50, friend: "🦔", name: "Pindsvinets lanterner", color: "#fde047", reward: "🏮",
           angle: "Lyt og tænd", mode: "listen", talk: "Lys på stien!",
           sceneIntro: "Lanternerne er slukket!", sceneDone: "Lanternerne lyser!",
           intro: "Pindsvinet skal tænde lanterner langs stien. Lyt efter lydene!",
           doneText: "Lanternerne lyser! Pindsvinet viser dig vejen hjem. 🏮" },
-        { at: 6, friend: "🦋", name: "Den store skovfest", color: "#38bdf8", reward: "🎉",
+        { at: 60, friend: "🦋", name: "Den store skovfest", color: "#38bdf8", reward: "🎉",
           angle: "Stav invitationerne", mode: "spell", talk: "Skovfesten starter!",
           sceneIntro: "Skovfesten mangler invitationer!", sceneDone: "Skovfesten kan begynde!",
           intro: "Alle skovens venner er samlet. Hjælp med de sidste forberedelser!",
@@ -1023,7 +1023,7 @@
 
       /* Version 9 – små, unikke canvas-scener før og efter hvert dyrs opgave. */
       var SCENE_MS = 10000;
-      var sceneState = { active: false, raf: 0, start: 0, chapter: 0, phase: "", callback: null };
+      var sceneState = { active: false, raf: 0, timer: 0, start: 0, chapter: 0, phase: "", callback: null, caption: "" };
       function playScene(idx, phase, callback) {
         if (sceneState.active) return;
         var c = forestChapters[idx] || forestChapters[0];
@@ -1032,6 +1032,7 @@
         sceneState.phase = phase;
         sceneState.callback = callback || null;
         sceneState.start = Date.now();
+        sceneState.timer = setTimeout(function () { if (sceneState.active) endScene(); }, SCENE_MS);
         $("sceneOverlay").classList.remove("hidden");
         $("sceneCaption").textContent = phase === "intro" ? c.sceneIntro : c.sceneDone;
         speak(phase === "intro" ? c.sceneIntro : c.sceneDone);
@@ -1041,6 +1042,7 @@
         if (!sceneState.active) return;
         sceneState.active = false;
         cancelAnimationFrame(sceneState.raf);
+        clearTimeout(sceneState.timer);
         $("sceneOverlay").classList.add("hidden");
         var callback = sceneState.callback;
         sceneState.callback = null;
@@ -1051,6 +1053,108 @@
         ctx.font = size + "px serif";
         ctx.textAlign = "center";
         ctx.fillText(text, x, y);
+      }
+      function sceneEllipse(ctx, x, y, rx, ry, color) {
+        ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.284); ctx.fill();
+      }
+      function sceneCircle(ctx, x, y, r, color) {
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.284); ctx.fill();
+      }
+      function sceneLine(ctx, x1, y1, x2, y2, color, width) {
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+      function sceneTriangle(ctx, x, y, w, h, color) {
+        ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x - w / 2, y); ctx.lineTo(x + w / 2, y); ctx.closePath(); ctx.fill();
+      }
+      function sceneFace(ctx, x, y, s) {
+        sceneCircle(ctx, x - 7 * s, y - 3 * s, 4 * s, "#fff");
+        sceneCircle(ctx, x + 7 * s, y - 3 * s, 4 * s, "#fff");
+        sceneCircle(ctx, x - 6 * s, y - 2 * s, 1.8 * s, "#20303c");
+        sceneCircle(ctx, x + 8 * s, y - 2 * s, 1.8 * s, "#20303c");
+        sceneCircle(ctx, x, y + 7 * s, 2.5 * s, "#5b3422");
+      }
+      function drawChild(ctx, x, y, s, t) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+        sceneLine(ctx, -8, 35, -12, 58, "#315449", 7);
+        sceneLine(ctx, 8, 35, 12, 58, "#315449", 7);
+        sceneEllipse(ctx, 0, 12, 18, 28, "#38bdf8");
+        sceneCircle(ctx, 0, -24, 17, "#ffd9b3");
+        sceneCircle(ctx, 0, -31, 17, "#6b4423");
+        sceneLine(ctx, -15, 5, -30, -12 + Math.sin(t * 4) * 5, "#ffd9b3", 6);
+        sceneLine(ctx, 15, 5, 30, -12 - Math.sin(t * 4) * 5, "#ffd9b3", 6);
+        sceneFace(ctx, 0, -24, 0.8);
+        ctx.restore();
+      }
+      function drawVectorAnimal(ctx, idx, x, y, s, t, done) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+        var step = Math.sin(t * 5) * 4;
+        if (idx === 0) { // egernet: stor busket hale, ører og hop
+          ctx.strokeStyle = "#8a5a33"; ctx.lineWidth = 18; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(-22, 22); ctx.bezierCurveTo(-85, 35, -82, -65, -35, -52); ctx.stroke();
+          sceneEllipse(ctx, 0, 18, 27, 38, "#a86b3d");
+          sceneCircle(ctx, 0, -28, 24, "#c98a54");
+          sceneCircle(ctx, -15, -48, 8, "#a86b3d"); sceneCircle(ctx, 15, -48, 8, "#a86b3d");
+          sceneLine(ctx, -15, 42, -20 + step, 62, "#8a5a33", 7);
+          sceneLine(ctx, 15, 42, 20 - step, 62, "#8a5a33", 7);
+          sceneLine(ctx, -20, 5, -38, 20 + step, "#c98a54", 7);
+          sceneLine(ctx, 20, 5, 38, 20 - step, "#c98a54", 7);
+          sceneFace(ctx, 0, -28, 1);
+        } else if (idx === 1) { // uglen: flaksende vinger og store øjne
+          var flap = Math.sin(t * 6) * 0.35;
+          ctx.save(); ctx.translate(-28, 5); ctx.rotate(-flap); sceneEllipse(ctx, 0, 0, 18, 38, "#6b4f3a"); ctx.restore();
+          ctx.save(); ctx.translate(28, 5); ctx.rotate(flap); sceneEllipse(ctx, 0, 0, 18, 38, "#6b4f3a"); ctx.restore();
+          sceneEllipse(ctx, 0, 15, 31, 40, "#8d6e63");
+          sceneCircle(ctx, 0, -32, 28, "#a1887f");
+          sceneCircle(ctx, -11, -37, 10, "#fff"); sceneCircle(ctx, 11, -37, 10, "#fff");
+          sceneCircle(ctx, -10, -36, 4, "#20303c"); sceneCircle(ctx, 12, -36, 4, "#20303c");
+          sceneTriangle(ctx, 0, -23, 10, 12, "#f59e0b");
+          sceneLine(ctx, -12, 52, -15, 62, "#f59e0b", 5); sceneLine(ctx, 12, 52, 15, 62, "#f59e0b", 5);
+        } else if (idx === 2) { // ræven: busket hale og legende ben
+          ctx.strokeStyle = "#d97706"; ctx.lineWidth = 20; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(-22, 20); ctx.bezierCurveTo(-75, 30, -70, -25, -42, -20); ctx.stroke();
+          sceneCircle(ctx, -48, -22, 10, "#fff7ed");
+          sceneEllipse(ctx, 0, 18, 29, 35, "#d97706");
+          sceneCircle(ctx, 0, -28, 23, "#f59e0b");
+          sceneTriangle(ctx, -15, -45, 14, 22, "#d97706"); sceneTriangle(ctx, 15, -45, 14, 22, "#d97706");
+          sceneTriangle(ctx, 0, -12, 18, 18, "#fff7ed");
+          sceneLine(ctx, -14, 43, -20 + step, 62, "#b45309", 7); sceneLine(ctx, 14, 43, 20 - step, 62, "#b45309", 7);
+          sceneFace(ctx, 0, -28, 0.9);
+        } else if (idx === 3) { // rådyret: lange ben og gevir
+          sceneEllipse(ctx, 0, 15, 31, 36, "#b98a5a");
+          sceneCircle(ctx, 0, -34, 22, "#c99a6b");
+          sceneLine(ctx, -10, -50, -20, -72, "#8a5a33", 4); sceneLine(ctx, -20, -72, -30, -78, "#8a5a33", 3);
+          sceneLine(ctx, 10, -50, 20, -72, "#8a5a33", 4); sceneLine(ctx, 20, -72, 30, -78, "#8a5a33", 3);
+          sceneEllipse(ctx, -20, -42, 9, 5, "#c99a6b"); sceneEllipse(ctx, 20, -42, 9, 5, "#c99a6b");
+          sceneLine(ctx, -18, 40, -22 + step, 68, "#8a5a33", 6); sceneLine(ctx, 18, 40, 22 - step, 68, "#8a5a33", 6);
+          sceneFace(ctx, 0, -34, 0.85);
+        } else if (idx === 4) { // bjørnen: rund mave og rørende poter
+          sceneEllipse(ctx, 0, 18, 38, 42, "#7c4a2d");
+          sceneCircle(ctx, 0, -32, 28, "#8b5a3c");
+          sceneCircle(ctx, -20, -52, 9, "#7c4a2d"); sceneCircle(ctx, 20, -52, 9, "#7c4a2d");
+          sceneEllipse(ctx, 0, -22, 15, 11, "#d6b28c");
+          var stir = Math.sin(t * 5) * 8;
+          sceneLine(ctx, -28, 5, -42, 28 + stir, "#8b5a3c", 10); sceneLine(ctx, 28, 5, 42, 28 - stir, "#8b5a3c", 10);
+          sceneFace(ctx, 0, -34, 1);
+        } else if (idx === 5) { // pindsvinet: pigge og snude
+          for (var q = 0; q < 9; q++) {
+            var a = -2.7 + q * 0.32;
+            sceneTriangle(ctx, Math.cos(a) * 34, 12 + Math.sin(a) * 28, 13, 22, "#6b4f3a");
+          }
+          sceneEllipse(ctx, 0, 18, 36, 29, "#8d6e63");
+          sceneCircle(ctx, 32, 2, 20, "#c99a6b");
+          sceneCircle(ctx, 49, 7, 5, "#20303c");
+          sceneCircle(ctx, 37, -4, 3, "#20303c");
+          sceneLine(ctx, -15, 42, -18 + step, 58, "#6b4f3a", 6); sceneLine(ctx, 15, 42, 18 - step, 58, "#6b4f3a", 6);
+        } else { // sommerfuglen: flaksende farvede vinger
+          var wing = Math.sin(t * 8) * 0.45;
+          ctx.save(); ctx.translate(-8, 0); ctx.rotate(-wing); sceneEllipse(ctx, -22, -12, 25, 38, "#f472b6"); sceneEllipse(ctx, -18, 28, 18, 25, "#c084fc"); ctx.restore();
+          ctx.save(); ctx.translate(8, 0); ctx.rotate(wing); sceneEllipse(ctx, 22, -12, 25, 38, "#38bdf8"); sceneEllipse(ctx, 18, 28, 18, 25, "#fbbf24"); ctx.restore();
+          sceneEllipse(ctx, 0, 12, 9, 34, "#4c1d95"); sceneCircle(ctx, 0, -26, 13, "#6d28d9");
+          sceneLine(ctx, -5, -36, -14, -50, "#4c1d95", 2); sceneLine(ctx, 5, -36, 14, -50, "#4c1d95", 2);
+          sceneCircle(ctx, -14, -50, 3, "#4c1d95"); sceneCircle(ctx, 14, -50, 3, "#4c1d95");
+        }
+        ctx.restore();
       }
       function drawScene() {
         if (!sceneState.active) return;
@@ -1067,59 +1171,72 @@
         var t = elapsed / 1000;
         var intro = sceneState.phase === "intro";
         var c = forestChapters[sceneState.chapter];
-        var sky = ctx.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, intro ? "#bfe8f5" : "#ffe8a3");
-        sky.addColorStop(1, "#b9e3a0");
-        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = "rgba(255,255,255,.65)";
-        ctx.beginPath(); ctx.arc(w * 0.18, h * 0.18, 42, 0, 6.284); ctx.fill();
-        ctx.beginPath(); ctx.arc(w * 0.23, h * 0.18, 55, 0, 6.284); ctx.fill();
-        var cx = w / 2, cy = h * 0.43, bob = Math.sin(t * 2) * 9;
-        var size = Math.min(w, h) * 0.22;
-        sceneEmoji(ctx, c.friend, cx, cy + bob, size);
         var idx = sceneState.chapter;
+        var sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, intro ? "#bfe8f5" : "#ffe8a3"); sky.addColorStop(1, "#b9e3a0");
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        sceneCircle(ctx, w * 0.16, h * 0.16, 38, "rgba(255,255,255,.75)");
+        sceneCircle(ctx, w * 0.21, h * 0.16, 50, "rgba(255,255,255,.75)");
+        sceneEllipse(ctx, w / 2, h * 0.82, w * 0.48, h * 0.12, "rgba(90,160,90,.22)");
+        var scale = Math.min(w, h) / 300;
+        var ax = w / 2 + (intro ? Math.sin(t * 0.8) * 18 : 0), ay = h * 0.43;
+        drawVectorAnimal(ctx, idx, ax, ay, scale, t, !intro);
+        var caption = intro ? c.sceneIntro : c.sceneDone;
         if (idx === 0) {
-          var nutX = intro ? cx + Math.sin(t * 1.4) * w * 0.2 : cx + w * 0.18;
-          sceneEmoji(ctx, "🌰", nutX, cy + 70, 54);
-          if (!intro) { sceneEmoji(ctx, "🧒", cx - w * 0.18, cy + 65, 64); sceneEmoji(ctx, "❤️", cx + w * 0.18, cy - 65, 42); }
+          var fall = Math.max(0, Math.min(1, (t - 2) / 2));
+          var nutX = intro ? ax + 45 * scale + fall * 90 * scale : ax + 80 * scale;
+          var nutY = intro ? ay + 20 * scale + fall * fall * 130 * scale : ay + 70 * scale;
+          sceneEmoji(ctx, "🌰", nutX, nutY, 46 * scale);
+          if (intro && t > 2 && t < 5) sceneEmoji(ctx, "!", ax, ay - 95 * scale, 42 * scale);
+          if (!intro) {
+            drawChild(ctx, ax - 110 * scale, ay + 35 * scale, scale, t);
+            for (var n = 0; n < 3; n++) sceneEmoji(ctx, "🌰", ax + 45 * scale + n * 28 * scale, ay + 65 * scale, 34 * scale);
+            sceneEmoji(ctx, "❤️", ax + 70 * scale, ay - 80 * scale + Math.sin(t * 3) * 8, 36 * scale);
+            caption = t < 4 ? "Nødden er fundet!" : "Egernet takker for hjælpen!";
+          } else if (t > 2) caption = "Nødden triller væk! Hvor blev den af?";
         } else if (idx === 1) {
           for (var l = 0; l < 4; l++) {
-            var lx = intro ? (cx - w * 0.25 + l * w * 0.16 + t * 25) % (w * 0.8) : cx - 100 + l * 65;
-            sceneEmoji(ctx, "✉️", lx, cy - 80 + Math.sin(t * 2 + l) * 18, 42);
+            var lx = intro ? ax + 60 * scale + l * 45 * scale + Math.sin(t * 2 + l) * 20 : ax + 60 * scale + l * 45 * scale;
+            var ly = intro ? ay - 60 * scale + Math.sin(t * 2 + l) * 25 + (l === 3 ? Math.max(0, t - 3) * 25 : 0) : ay - 60 * scale + l * 12;
+            sceneEmoji(ctx, "✉️", lx, ly, 38 * scale);
           }
-          if (!intro) sceneEmoji(ctx, "🏠", cx + w * 0.2, cy + 65, 54);
+          sceneEmoji(ctx, "🏠", w * 0.82, ay + 45 * scale, 58 * scale);
+          if (!intro) caption = "Brevet er afleveret! Uglen er glad.";
         } else if (idx === 2) {
-          ctx.strokeStyle = "#e8d9a8"; ctx.lineWidth = 18; ctx.lineCap = "round";
-          ctx.beginPath(); ctx.moveTo(cx - w * 0.3, h * 0.75); ctx.lineTo(cx, cy + 60); ctx.lineTo(cx + w * 0.3, h * 0.75); ctx.stroke();
-          sceneEmoji(ctx, intro ? "🗺️" : "✅", cx + w * 0.22, cy + 40, 54);
+          sceneLine(ctx, w * 0.2, h * 0.75, ax, ay + 60 * scale, "#e8d9a8", 16 * scale);
+          sceneLine(ctx, ax, ay + 60 * scale, w * 0.8, h * 0.75, intro ? "#cdb87f" : "#65a30d", 16 * scale);
+          sceneEmoji(ctx, intro ? "❓" : "🗺️", ax + 90 * scale, ay - 80 * scale, 48 * scale);
+          if (!intro) caption = "Stien er fundet! Ræven viser vejen.";
         } else if (idx === 3) {
           for (var f = 0; f < 5; f++) {
-            var bloom = intro ? 0.35 : Math.min(1, t / 4);
-            sceneEmoji(ctx, intro ? "🌱" : "🌷", cx - w * 0.25 + f * w * 0.12, cy + 75, 34 + bloom * 24);
+            var bloom = intro ? 0.25 : Math.min(1, t / 4);
+            sceneEmoji(ctx, intro ? "🌱" : "🌷", ax - 120 * scale + f * 55 * scale, ay + 75 * scale, (28 + bloom * 28) * scale);
           }
+          if (!intro) caption = "Blomsterengen springer ud!";
         } else if (idx === 4) {
-          sceneEmoji(ctx, intro ? "🍞" : "🍰", cx + w * 0.18, cy + 65, 64);
-          if (!intro) sceneEmoji(ctx, "🎂", cx - w * 0.18, cy + 65, 64);
+          sceneEllipse(ctx, ax + 80 * scale, ay + 65 * scale, 35 * scale, 14 * scale, "#9aa5a1");
+          sceneEmoji(ctx, intro ? "🥚" : "🎂", ax + 80 * scale, ay + 40 * scale, 52 * scale);
+          if (!intro) caption = "Kagen er bagt! Bjørnen deler den.";
         } else if (idx === 5) {
-          for (var n = 0; n < 4; n++) {
-            var lx2 = cx - w * 0.27 + n * w * 0.18;
-            ctx.fillStyle = intro ? "rgba(255,255,255,.15)" : "rgba(255,230,120,.55)";
-            ctx.beginPath(); ctx.arc(lx2, cy + 55, intro ? 18 : 34, 0, 6.284); ctx.fill();
-            sceneEmoji(ctx, "🏮", lx2, cy + 65, 42);
+          for (var n2 = 0; n2 < 4; n2++) {
+            var lx2 = ax - 120 * scale + n2 * 75 * scale;
+            var glow = intro ? (n2 === 2 && t > 3 ? 0.1 : 0.25) : Math.min(1, t / 3);
+            sceneCircle(ctx, lx2, ay + 55 * scale, (20 + glow * 25) * scale, "rgba(255,230,120," + (0.15 + glow * 0.45) + ")");
+            sceneEmoji(ctx, "🏮", lx2, ay + 65 * scale, 40 * scale);
           }
+          if (!intro) caption = "Lanternerne lyser langs stien!";
         } else {
-          var bits = ["🎉", "🎈", "🦋", "⭐"];
-          for (var b = 0; b < 4; b++) sceneEmoji(ctx, bits[b], cx - w * 0.25 + b * w * 0.16, cy - 70 + Math.sin(t * 2 + b) * 20, 46);
+          var bits = ["🎈", "🎁", "🎉", "⭐"];
+          for (var b = 0; b < 4; b++) sceneEmoji(ctx, bits[b], ax - 120 * scale + b * 75 * scale, ay - 70 * scale + Math.sin(t * 2 + b) * 20, 44 * scale);
+          if (!intro) caption = "Skovfesten kan begynde!";
         }
         if (!intro) {
-          for (var p = 0; p < 12; p++) {
-            var px = cx + Math.sin(t * 1.5 + p) * w * 0.35;
-            var py = cy + Math.cos(t * 1.2 + p) * h * 0.25;
-            sceneEmoji(ctx, p % 2 ? "✨" : "⭐", px, py, 24);
-          }
+          for (var p = 0; p < 10; p++) sceneEmoji(ctx, p % 2 ? "✨" : "⭐", ax + Math.sin(t + p) * w * 0.35, ay + Math.cos(t + p) * h * 0.25, 22 * scale);
         }
+        if (sceneState.caption !== caption) { sceneState.caption = caption; $("sceneCaption").textContent = caption; }
         sceneState.raf = requestAnimationFrame(drawScene);
       }
+
       function startChapterGame() {
         var idx = forestChapter;
         var c = forestChapters[idx];
@@ -1842,7 +1959,7 @@
         useLower = false; muted = false; onboarded = false;
         stats = { words: {}, letters: {}, read: {}, listen: {}, attempts: 0, correct: 0, history: [] };
         profiles[profileName] = {
-          diff: "let", score: 0, stars: 0, animals: 0, journey: 0, journeyVersion: 9,
+          diff: "let", score: 0, stars: 0, animals: 0, journey: 0, journeyVersion: 10,
           useLower: false, muted: false, forestChapter: 0, forestTasks: 0,
           stats: stats, onboarded: false
         };
