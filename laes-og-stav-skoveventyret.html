@@ -504,7 +504,7 @@
           <li><b>2.</b> Gå hen til en skovven med ❗ over hovedet.</li>
           <li><b>3.</b> Tryk på dyrets opgaveknap i boblen.</li>
         </ul>
-        <p>Hver skovven har sin egen lille opgave. Hjælp med 3 rigtige forsøg, så låses næste ven op!</p>
+        <p>Hver skovven har sin egen lille opgave. Hjælp med ét rigtigt forsøg, så låses næste ven op!</p>
       </div>
       <button class="btn big green" onclick="finishOnboarding()">🌳 Start eventyret<small>Vi går ud i skoven sammen</small></button>
     </div>
@@ -633,8 +633,8 @@
         mellem: { label: "Mellem", desc: "4–5 bogstaver", min: 4, max: 5 },
         svaer: { label: "Svær", desc: "6+ bogstaver", min: 6, max: 99 }
       };
-      // Hvert dyr har en unik lille opgave på 3 rigtige forsøg, før næste ven låses op.
-      var CHANNEL_TASKS = 3;
+      // Hvert dyr har én unik opgave: ét rigtigt forsøg låser næste ven op.
+      var CHANNEL_TASKS = 1;
       var difficulty = localStorage.getItem("lvsv_diff") || "let";
       var score = parseInt(localStorage.getItem("lvsv_score") || "0", 10);
       var stars = parseInt(localStorage.getItem("lvsv_stars") || "0", 10);
@@ -670,16 +670,22 @@
           };
         }
       }
-      // Version 8: konvertér gammel fremgang (10 opgaver pr. ven) til 3 opgaver pr. ven.
+      // Version 9: ét rigtigt forsøg pr. ven. Konvertér ældre progression uden at miste dyret.
       Object.keys(profiles).forEach(function (n) {
         var p = profiles[n];
         if (typeof p.onboarded === "undefined") p.onboarded = true; // eksisterende spillere kender spillet
-        if (p.journeyVersion !== 8) {
-          var oldSteps = p.journey || 0;
-          var oldChapter = Math.floor(oldSteps / 10);
-          var oldWithin = oldSteps % 10;
-          p.journey = oldChapter * CHANNEL_TASKS + Math.min(CHANNEL_TASKS - 1, Math.floor(oldWithin / 3));
-          p.journeyVersion = 8;
+        if (p.journeyVersion !== 9) {
+          var oldChapter;
+          if (p.journeyVersion === 8) {
+            oldChapter = typeof p.forestChapter === "number" ? p.forestChapter : Math.floor((p.journey || 0) / 3);
+          } else {
+            oldChapter = Math.floor((p.journey || 0) / 10);
+          }
+          oldChapter = Math.max(0, Math.min(6, oldChapter));
+          p.forestChapter = oldChapter;
+          p.forestTasks = 0; // ét nyt rigtigt forsøg er nok fremover
+          p.journey = oldChapter;
+          p.journeyVersion = 9;
         }
         p.stats = p.stats || {};
         p.stats.words = p.stats.words || {};
@@ -689,8 +695,8 @@
         p.stats.attempts = p.stats.attempts || p.animals || 0;
         p.stats.correct = p.stats.correct || p.animals || 0;
         p.stats.history = p.stats.history || [];
-        if (typeof p.forestChapter !== "number") p.forestChapter = Math.floor((p.journey || 0) / CHANNEL_TASKS);
-        if (typeof p.forestTasks !== "number") p.forestTasks = (p.journey || 0) % CHANNEL_TASKS;
+        if (typeof p.forestChapter !== "number") p.forestChapter = Math.min(6, Math.floor((p.journey || 0) / CHANNEL_TASKS));
+        if (typeof p.forestTasks !== "number") p.forestTasks = 0;
       });
       var onboarded = !!profiles[profileName].onboarded;
       if (profiles[profileName]) applyProfile(profiles[profileName]);
@@ -698,7 +704,7 @@
       function snapshotProfile() {
         return {
           diff: difficulty, score: score, stars: stars, animals: animals,
-          journey: journeySteps, journeyVersion: 8, useLower: useLower, muted: muted,
+          journey: journeySteps, journeyVersion: 9, useLower: useLower, muted: muted,
           stats: stats, onboarded: onboarded, forestChapter: forestChapter, forestTasks: forestTasks
         };
       }
@@ -745,7 +751,7 @@
         if (profiles[name]) { switchTo(name); return; }
         profiles[name] = {
           diff: "let", score: 0, stars: 0, animals: 0,
-          journey: 0, journeyVersion: 8, useLower: useLower, muted: muted,
+          journey: 0, journeyVersion: 9, useLower: useLower, muted: muted,
           forestChapter: 0, forestTasks: 0,
           stats: { words: {}, letters: {}, read: {}, listen: {}, attempts: 0, correct: 0, history: [] },
           onboarded: false
@@ -939,13 +945,13 @@
         speak("Tryk på skoven for at gå hen til en ven. Tryk derefter på dyrets opgaveknap i boblen.");
       }
       var journeyMilestones = [
-        { at: 3, icon: "🐿️", name: "Egernet" },
-        { at: 6, icon: "🦉", name: "Uglen" },
-        { at: 9, icon: "🦊", name: "Ræven" },
-        { at: 12, icon: "🦌", name: "Rådyret" },
-        { at: 15, icon: "🐻", name: "Bjørnen" },
-        { at: 18, icon: "🦔", name: "Pindsvinet" },
-        { at: 21, icon: "🦋", name: "Skovfesten" }
+        { at: 1, icon: "🐿️", name: "Egernet" },
+        { at: 2, icon: "🦉", name: "Uglen" },
+        { at: 3, icon: "🦊", name: "Ræven" },
+        { at: 4, icon: "🦌", name: "Rådyret" },
+        { at: 5, icon: "🐻", name: "Bjørnen" },
+        { at: 6, icon: "🦔", name: "Pindsvinet" },
+        { at: 7, icon: "🦋", name: "Skovfesten" }
       ];
       function journeyInfo() {
         var next = journeyMilestones.find(function (m) { return journeySteps < m.at; });
@@ -980,32 +986,32 @@
           sceneIntro: "Egernet har mistet sin nød!", sceneDone: "Nødden er fundet! Tak for hjælpen!",
           intro: "Egernet har tabt tre nødder. Stav ordene, så kan den finde dem igen!",
           doneText: "Nødderne er fundet! Egernet giver dig en skovskat. 💚" },
-        { at: 3, friend: "🦉", name: "Uglens nattepost", color: "#a78bfa", reward: "✉️",
+        { at: 1, friend: "🦉", name: "Uglens nattepost", color: "#a78bfa", reward: "✉️",
           angle: "Læs ordene", talk: "Brevene venter!", mode: "read",
           sceneIntro: "Uglen har breve, der skal afleveres!", sceneDone: "Brevene er afleveret!",
           intro: "Uglen skal sende breve ud i skoven. Find ordene, der passer til billederne!",
           doneText: "Brevene er afsendt! Uglens natterute er sikker. ✉️" },
-        { at: 6, friend: "🦊", name: "Rævens hemmelige sti", color: "#fb923c", reward: "🗺️",
+        { at: 2, friend: "🦊", name: "Rævens hemmelige sti", color: "#fb923c", reward: "🗺️",
           angle: "Lyt efter lyde", mode: "listen", talk: "Hvor er stien?",
           sceneIntro: "Ræven kan ikke finde stien!", sceneDone: "Stien er fundet!",
           intro: "Ræven har glemt vejen. Lyt efter bogstavlydene, så finder I stien!",
           doneText: "Stien er fundet! Ræven viser dig den hemmelige genvej. 🗺️" },
-        { at: 9, friend: "🦌", name: "Rådyrets blomstereng", color: "#f472b6", reward: "🌷",
+        { at: 3, friend: "🦌", name: "Rådyrets blomstereng", color: "#f472b6", reward: "🌷",
           angle: "Læs og plant", mode: "read", talk: "Plant blomster!",
           sceneIntro: "Rådyret mangler blomster!", sceneDone: "Engen blomstrer!",
           intro: "Rådyret vil plante en blomstereng. Læs ordene på frøpakkerne!",
           doneText: "Engen blomstrer! Rådyret takker med en buket. 🌷" },
-        { at: 12, friend: "🐻", name: "Bjørnens fest", color: "#fbbf24", reward: "🍰",
+        { at: 4, friend: "🐻", name: "Bjørnens fest", color: "#fbbf24", reward: "🍰",
           angle: "Stav til festen", mode: "spell", talk: "Kage til alle!",
           sceneIntro: "Bjørnen mangler kage!", sceneDone: "Kagen er bagt!",
           intro: "Bjørnen bager kage til skovfesten. Stav ingredienserne, så der bliver nok!",
           doneText: "Kagen er bagt! Bjørnen deler den med hele skoven. 🍰" },
-        { at: 15, friend: "🦔", name: "Pindsvinets lanterner", color: "#fde047", reward: "🏮",
+        { at: 5, friend: "🦔", name: "Pindsvinets lanterner", color: "#fde047", reward: "🏮",
           angle: "Lyt og tænd", mode: "listen", talk: "Lys på stien!",
           sceneIntro: "Lanternerne er slukket!", sceneDone: "Lanternerne lyser!",
           intro: "Pindsvinet skal tænde lanterner langs stien. Lyt efter lydene!",
           doneText: "Lanternerne lyser! Pindsvinet viser dig vejen hjem. 🏮" },
-        { at: 18, friend: "🦋", name: "Den store skovfest", color: "#38bdf8", reward: "🎉",
+        { at: 6, friend: "🦋", name: "Den store skovfest", color: "#38bdf8", reward: "🎉",
           angle: "Stav invitationerne", mode: "spell", talk: "Skovfesten starter!",
           sceneIntro: "Skovfesten mangler invitationer!", sceneDone: "Skovfesten kan begynde!",
           intro: "Alle skovens venner er samlet. Hjælp med de sidste forberedelser!",
@@ -1117,10 +1123,11 @@
       function startChapterGame() {
         var idx = forestChapter;
         var c = forestChapters[idx];
+        var resume = !!(session && !session.complete && session.done < total);
         var start = function () {
-          if (c.mode === "spell") startSpell();
-          else if (c.mode === "read") startRead();
-          else startListen();
+          if (c.mode === "spell") startSpell(resume);
+          else if (c.mode === "read") startRead(resume);
+          else startListen(resume);
         };
         if (forestTasks === 0) playScene(idx, "intro", start);
         else start();
@@ -1175,7 +1182,8 @@
       }
       function afterChapterScene() {
         chapterJustCompleted = false;
-        if (solvedS >= total || solvedR >= total || solvedL >= total) completeSession();
+        if (session && session.complete) return;
+        if (sessionIsComplete()) completeSession();
         else openWorld();
       }
 
@@ -1628,8 +1636,18 @@
         document.body.appendChild(box);
         setTimeout(function () { box.remove(); }, 2100);
       }
-      function startSession(mode) {
-        session = { mode: mode, startScore: score, errors: 0, words: [], skipped: 0 };
+      function sessionDoneCount() {
+        return session ? (session.done || 0) : Math.max(solvedS, solvedR, solvedL);
+      }
+      function sessionIsComplete() {
+        return session ? (!session.complete && session.done >= total) : (solvedS >= total || solvedR >= total || solvedL >= total);
+      }
+      function startSession(mode, preserve) {
+        if (!preserve || !session || session.complete) {
+          session = { mode: mode, startScore: score, errors: 0, words: [], skipped: 0, done: 0, complete: false };
+        } else {
+          session.mode = mode;
+        }
         taskErrors = 0;
         chapterJustCompleted = false;
       }
@@ -1668,16 +1686,16 @@
         var container = mode === "spell" ? document.querySelector("#spell .smalltools") : mode === "read" ? $("opts") : $("listenChoices");
         if (!container) return;
         var old = $("next-" + mode); if (old) old.remove();
-        var solved = mode === "spell" ? solvedS : mode === "read" ? solvedR : solvedL;
+        var sessionDone = sessionDoneCount();
         var next = document.createElement("button");
         next.id = "next-" + mode;
         next.className = "btn green";
         next.style.cssText = (mode === "listen" ? "grid-column:1/-1;" : "") + "background:#10b981;color:#fff;font-size:18px;padding:14px";
-        next.textContent = chapterJustCompleted ? "Se belønningen 🌟" : solved >= total ? "Se dit resultat 🏆" : "Næste →";
+        next.textContent = chapterJustCompleted ? "Se belønningen 🌟" : sessionDone >= total ? "Se dit resultat 🏆" : "Næste →";
         next.onclick = function () {
           if (chapterJustCompleted) {
             if (!sceneState.active) playScene(lastCompletedChapter, "done", afterChapterScene);
-          } else if (solved >= total) completeSession();
+          } else if (sessionDone >= total) completeSession();
           else if (mode === "spell") nextWord();
           else if (mode === "read") newReadRound();
           else newListenRound();
@@ -1688,6 +1706,7 @@
         if (!session) return;
         var mode = session.mode;
         session.skipped++;
+        session.done = (session.done || 0) + 1;
         stats.attempts = (stats.attempts || 0) + 1;
         taskErrors = 0;
         if (mode === "spell") {
@@ -1757,6 +1776,7 @@
         stats.attempts = (stats.attempts || 0) + 1;
         stats.correct = (stats.correct || 0) + 1;
         if (session) {
+          session.done = (session.done || 0) + 1;
           var label = currentTaskLabel();
           if (label) session.words.push(label);
         }
@@ -1822,7 +1842,7 @@
         useLower = false; muted = false; onboarded = false;
         stats = { words: {}, letters: {}, read: {}, listen: {}, attempts: 0, correct: 0, history: [] };
         profiles[profileName] = {
-          diff: "let", score: 0, stars: 0, animals: 0, journey: 0, journeyVersion: 8,
+          diff: "let", score: 0, stars: 0, animals: 0, journey: 0, journeyVersion: 9,
           useLower: false, muted: false, forestChapter: 0, forestTasks: 0,
           stats: stats, onboarded: false
         };
@@ -1897,24 +1917,23 @@
         ap.innerHTML = html;
       }
       function awardPendingStars() {
-        // Uddel medaljer for gennemførte sessioner, uanset hvordan man forlader skærmen
-        var awarded = 0;
-        if (solvedS >= total) { stars++; solvedS = -999; awarded++; }
-        if (solvedR >= total) { stars++; solvedR = -999; awarded++; }
-        if (solvedL >= total) { stars++; solvedL = -999; awarded++; }
-        if (awarded > 0) confettiBurst();
+        if (sessionIsComplete()) {
+          stars++;
+          if (session) session.complete = true;
+          solvedS = -999; solvedR = -999; solvedL = -999;
+          confettiBurst();
+        }
       }
       function completeSession() {
+        if (session && session.complete) return;
+        if (session) session.complete = true;
         stars++;
-        // markér alle fuldførte sessioner som uddelt, så de ikke tælles to gange
-        if (solvedS >= total) solvedS = -999;
-        if (solvedR >= total) solvedR = -999;
-        if (solvedL >= total) solvedL = -999;
+        solvedS = -999; solvedR = -999; solvedL = -999;
         confettiBurst();
         save(); refreshMenu(); showResults();
       }
       function goMenu(m) {
-        if ((m === "spell" && solvedS >= total) || (m === "read" && solvedR >= total) || (m === "listen" && solvedL >= total)) {
+        if (sessionIsComplete()) {
           completeSession();
           return;
         }
@@ -1922,17 +1941,17 @@
         save(); refreshMenu(); openWorld();
       }
       function leaveWorld() {
-        if (solvedS >= total || solvedR >= total || solvedL >= total) {
+        if (sessionIsComplete()) {
           completeSession();
           return;
         }
         awardPendingStars();
         save(); refreshMenu(); show("menu");
       }
-      function startSpell() {
+      function startSpell(resume) {
         activeWords = wordsFor(difficulty);
         solvedS = 0;
-        startSession("spell");
+        startSession("spell", resume);
         resetTaskUi("spell");
         $("scoreS").textContent = score;
         show("spell");
@@ -2046,10 +2065,10 @@
           return '<span style="animation-delay:' + i * 0.1 + 's">' + cs(c) + "</span>";
         }).join("") + '</p><p class="hint">Læs ordet højt sammen! 📢</p>';
       }
-      function startRead() {
+      function startRead(resume) {
         activeWords = wordsFor(difficulty);
         solvedR = 0;
-        startSession("read");
+        startSession("read", resume);
         resetTaskUi("read");
         $("scoreR").textContent = score;
         show("read");
@@ -2114,7 +2133,7 @@
 
       // Lyt og find: træner forbindelsen mellem en bogstavlyd og bogstavets form.
       // Opgaverne bruger bogstaver, som indgår i ordmaterialet på det valgte niveau.
-      function startListen() {
+      function startListen(resume) {
         var pool = wordsFor(difficulty).map(function (x) { return x.w; }).join(" ").split("");
         var available = [];
         pool.forEach(function (ch) {
@@ -2124,7 +2143,7 @@
         });
         listenPool = shuffle(available);
         solvedL = 0;
-        startSession("listen");
+        startSession("listen", resume);
         resetTaskUi("listen");
         $("scoreL").textContent = score;
         show("listen");
